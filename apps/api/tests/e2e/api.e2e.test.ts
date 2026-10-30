@@ -10,9 +10,10 @@ import {
 } from "./helpers";
 
 /**
- * End-to-end tests for the AI workflows: the full API boots against a real
+ * End-to-end tests for the API: the full server boots against a real
  * Postgres database and only the Mistral API is mocked (WORKFLOWS_LLM_BASE_URL
- * points at MockMistral).
+ * points at MockMistral). One booted server per test run: bun test shares a
+ * single process across files, so keep every e2e suite in this file.
  */
 
 //
@@ -999,5 +1000,90 @@ describe("AI workflows", () => {
       statuses: ["pending"],
     });
     expect(pending.workflows).toHaveLength(0);
+  });
+});
+
+const CREATE_INVESTMENT = /* GraphQL */ `
+  mutation CreateInvestment(
+    $id: String!
+    $account: String!
+    $name: String!
+    $initialQuantity: Float
+  ) {
+    createInvestment(
+      id: $id
+      account: $account
+      name: $name
+      initialQuantity: $initialQuantity
+    ) {
+      id
+    }
+  }
+`;
+
+const UPDATE_INVESTMENT = /* GraphQL */ `
+  mutation UpdateInvestment(
+    $id: String!
+    $name: String
+    $symbol: String
+    $description: String
+    $initialQuantity: Float
+    $initialPrice: Float
+  ) {
+    updateInvestment(
+      id: $id
+      name: $name
+      symbol: $symbol
+      description: $description
+      initialQuantity: $initialQuantity
+      initialPrice: $initialPrice
+    ) {
+      id
+    }
+  }
+`;
+
+describe("investments", () => {
+  it("updateInvestment accepts and persists initialPrice", async () => {
+    const user = await createUser();
+    const investmentId = crypto.randomUUID();
+    await gql<{ createInvestment: { id: string } }>(user.token, CREATE_INVESTMENT, {
+      id: investmentId,
+      account: user.investmentAccountId,
+      name: "World ETF",
+      initialQuantity: 10,
+    });
+
+    const updated = await gql<{ updateInvestment: { id: string } }>(user.token, UPDATE_INVESTMENT, {
+      id: investmentId,
+      initialPrice: 100,
+    });
+    expect(updated.updateInvestment.id).toBe(investmentId);
+
+    const data = await gql<{ investments: { id: string; initialPrice: number | null }[] }>(
+      user.token,
+      `query { investments { id initialPrice } }`,
+    );
+    expect(data.investments.find((i) => i.id === investmentId)?.initialPrice).toBe(100);
+  });
+
+  it("updateInvestment clears initialPrice when passed null", async () => {
+    const user = await createUser();
+    const investmentId = crypto.randomUUID();
+    await gql<{ createInvestment: { id: string } }>(user.token, CREATE_INVESTMENT, {
+      id: investmentId,
+      account: user.investmentAccountId,
+      name: "World ETF",
+      initialQuantity: 10,
+    });
+
+    await gql(user.token, UPDATE_INVESTMENT, { id: investmentId, initialPrice: 100 });
+    await gql(user.token, UPDATE_INVESTMENT, { id: investmentId, initialPrice: null });
+
+    const data = await gql<{ investments: { id: string; initialPrice: number | null }[] }>(
+      user.token,
+      `query { investments { id initialPrice } }`,
+    );
+    expect(data.investments.find((i) => i.id === investmentId)?.initialPrice).toBeNull();
   });
 });
