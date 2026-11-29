@@ -5,13 +5,17 @@ import type { PositionsInput } from "@maille/core/funds";
 
 import { AccountType } from "@maille/core/accounts";
 import {
+  classifyFundMoves as coreClassifyFundMoves,
   computePositions,
   getAllocationDate,
+  getDefaultFundByAccount as coreGetDefaultFundByAccount,
   getFundAccountPositions,
   getFundBalance,
   getFundDescendants,
   getUntrackedByAccountAtDate as coreUntrackedByAccount,
 } from "@maille/core/funds";
+
+export { coreClassifyFundMoves as classifyFundMoves };
 import { addDays, startOfDay } from "date-fns";
 
 export { getFundTreeBalance } from "@maille/core/funds";
@@ -292,78 +296,10 @@ export function getAccountSpreadAcrossFunds(
  * null — their money is all Untracked, so new transactions on them stay
  * unclassified. One positions replay answers for all accounts at once.
  */
-export function getDefaultFundByAccount(
+export const getDefaultFundByAccount = (
   input: Parameters<typeof toPositionsInput>[0],
-): Map<string, string | null> {
-  const positions = computePositions(toPositionsInput(input));
-  const defaults = new Map<string, string | null>();
-  for (const [accountId, composition] of positions) {
-    let defaultFund: string | null = null;
-    let largestShare = 0;
-    for (const [fundId, amount] of composition) {
-      if (fundId === null || amount <= largestShare) continue;
-      defaultFund = fundId;
-      largestShare = amount;
-    }
-    defaults.set(accountId, defaultFund);
-  }
-  return defaults;
-}
-
-/**
- * Classify a new transaction's money across funds: each balance-account
- * side is pinned to its account's default fund, exactly like setting the
- * side's fund chip by hand. Expense and revenue sides hold nothing, so
- * they stay out; with no default on either side the money is Untracked
- * (no leg). A staged move carries its activity's date: fund moves always
- * date with the activity they belong to, never the moment of staging.
- */
-export function classifyFundMoves({
-  fromAccount,
-  toAccount,
-  amount,
-  accounts,
-  defaultFundByAccount,
-  date,
-}: {
-  fromAccount: string;
-  toAccount: string;
-  amount: number;
-  accounts: Pick<Account, "id" | "type">[];
-  defaultFundByAccount: Map<string, string | null>;
-  date: Date;
-}): FundMove[] {
-  const balanceFund = (accountId: string): string | null => {
-    const account = accounts.find((a) => a.id === accountId);
-    if (
-      !account ||
-      account.type === AccountType.EXPENSE ||
-      account.type === AccountType.REVENUE
-    ) {
-      return null;
-    }
-    return defaultFundByAccount.get(accountId) ?? null;
-  };
-
-  const fromFund = balanceFund(fromAccount);
-  const toFund = balanceFund(toAccount);
-
-  if (fromFund === null && toFund === null) {
-    return [];
-  }
-
-  return [
-    {
-      id: crypto.randomUUID(),
-      fromFund,
-      toFund,
-      amount,
-      note: null,
-      date,
-      transaction: null,
-    },
-  ];
-}
+): Map<string, string | null> =>
+  coreGetDefaultFundByAccount(toPositionsInput(input));
 
 /**
  * Whether a leg's null side is Untracked or the outside of the balance

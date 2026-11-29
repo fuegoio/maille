@@ -14,6 +14,11 @@ export type RunState = {
   createdActivities: string[];
   linkedActivities: string[];
   messages: WorkflowMessage[];
+  /**
+   * Each account's default fund, from the evidence pack: the fallback used
+   * to auto-attribute a fund on transactions the model creates without one.
+   */
+  defaultFundByAccount?: Map<string, string | null>;
 };
 
 /**

@@ -1,11 +1,13 @@
 import { db } from "@/database";
-import { accounts, activities, transactions } from "@/tables";
+import { accounts, activities, funds, transactions } from "@/tables";
 import { AccountType } from "@maille/core/accounts";
+import { classifyFundMoves } from "@maille/core/funds";
 import { extractDateFromMovementName } from "@maille/core/movements";
 import { AMOUNT_EPSILON, remainingAmount } from "@maille/core/workflows";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { addEvent } from "@/api/events";
+import type { FundMoveInput } from "@/api/funds/types";
 import { createActivity, updateActivity } from "@/services/activities";
 import { linkMovementToActivity } from "@/services/movements";
 import { findSimilarMovements, searchActivities } from "./evidence";
@@ -117,6 +119,93 @@ async function buildTransactionLegs(
     );
   }
   return { ok: true, fromAccount: from, toAccount: movementAccount };
+}
+
+/** The `fund` argument value meaning "no fund": the transaction stays untracked. */
+const UNTRACKED_FUND = "untracked";
+
+/**
+ * Resolves the fund legs for a workflow-created transaction. The model must
+ * set `fund` — a fund id from the vocabulary, or "untracked" — and an
+ * explicit fund is pinned on every balance side of the transaction (a
+ * transfer keeps its fund while moving between accounts). When the model
+ * omits it, each balance side falls back to its account's default fund, so
+ * a fund is set basically always; only accounts no fund ever claimed stay
+ * untracked.
+ */
+async function resolveCreateActivityFundMoves(
+  state: RunState,
+  args: z.infer<typeof CreateActivityArgs>,
+  legs: { fromAccount: string; toAccount: string },
+  amount: number,
+  activityDate: Date,
+): Promise<{ ok: true; fundMoves: FundMoveInput[] } | { ok: false; error: string }> {
+  const userId = state.workflow.user;
+  const accountRows = await db
+    .select({ id: accounts.id, type: accounts.type })
+    .from(accounts)
+    .where(eq(accounts.user, userId));
+  const isBalanceAccount = (accountId: string) => {
+    const type = accountRows.find((row) => row.id === accountId)?.type;
+    return type !== undefined && type !== AccountType.EXPENSE && type !== AccountType.REVENUE;
+  };
+  const fromIsBalance = isBalanceAccount(legs.fromAccount);
+  const toIsBalance = isBalanceAccount(legs.toAccount);
+
+  const fundArg = args.fund?.trim();
+  if (fundArg) {
+    const fundRow = (
+      await db
+        .select({ id: funds.id })
+        .from(funds)
+        .where(and(eq(funds.id, fundArg), eq(funds.user, userId)))
+        .limit(1)
+    )[0];
+    if (!fundRow) {
+      if (fundArg.toLowerCase() === UNTRACKED_FUND) {
+        return { ok: true, fundMoves: [] };
+      }
+      return toolError(
+        `Unknown fund "${fundArg}": pass a fund id from the vocabulary or "untracked".`,
+      );
+    }
+    if (!fromIsBalance && !toIsBalance) {
+      return toolError('This transaction has no balance account side; set fund to "untracked".');
+    }
+    return {
+      ok: true,
+      fundMoves: [
+        {
+          id: crypto.randomUUID(),
+          fromFund: fromIsBalance ? fundRow.id : null,
+          toFund: toIsBalance ? fundRow.id : null,
+          amount,
+          note: null,
+        },
+      ],
+    };
+  }
+
+  // No fund set by the model: auto-attribute each balance side to its
+  // account's default fund, exactly like the manual creation forms do.
+  const moves = classifyFundMoves({
+    fromAccount: legs.fromAccount,
+    toAccount: legs.toAccount,
+    amount,
+    accounts: accountRows,
+    defaultFundByAccount: state.defaultFundByAccount ?? new Map(),
+    date: activityDate,
+  });
+  return {
+    ok: true,
+    fundMoves: moves.map((move) => ({
+      id: move.id,
+      fromFund: move.fromFund,
+      toFund: move.toFund,
+      amount: move.amount,
+      note: move.note,
+    })),
+  };
 }
 
 /**
@@ -298,14 +387,25 @@ export async function executeTool(
       if (!legs.ok) {
         return { result: legs };
       }
+      const activityDate =
+        extractDateFromMovementName(state.movement.name, state.movement.date) ??
+        state.movement.date;
+      const fundMoves = await resolveCreateActivityFundMoves(
+        state,
+        parsed.data,
+        legs,
+        Math.abs(parsed.data.amount),
+        activityDate,
+      );
+      if (!fundMoves.ok) {
+        return { result: fundMoves };
+      }
 
       const created = await createActivity(state.workflow.user, workflowClientId(state), {
         id: crypto.randomUUID(),
         name: parsed.data.name,
         description: parsed.data.description ?? null,
-        date:
-          extractDateFromMovementName(state.movement.name, state.movement.date) ??
-          state.movement.date,
+        date: activityDate,
         category: parsed.data.category ?? null,
         subcategory: parsed.data.subcategory ?? null,
         transactions: [
@@ -314,6 +414,7 @@ export async function executeTool(
             amount: Math.abs(parsed.data.amount),
             fromAccount: legs.fromAccount,
             toAccount: legs.toAccount,
+            fundMoves: fundMoves.fundMoves,
           },
         ],
         movement: {

@@ -18,6 +18,7 @@ Rules:
 - Never create an activity whose name already exists (case-insensitive); link to it instead (but only if it is not already reconciled and fits the movement).
 - When you link a movement to an existing activity, the activity's transaction amount is automatically increased by the linked amount to keep the activity reconciled. You do not need to adjust transaction amounts yourself.
 - When you create an activity, its transaction's counter-leg is chosen automatically: the user's expense account for negative amounts, their revenue account for positive amounts. To record an investment or a transfer, pass the counter-leg account id (fromAccount or toAccount) from the vocabulary instead. An activity's types (expense/revenue/investment/neutral) are derived from these accounts, never set manually.
+- Every activity you create must carry a fund: always set the fund argument of createActivity to a fund id from the vocabulary — normally the movement account's defaultFund from the vocabulary accounts — or to "untracked" only when that account has no fund at all (defaultFund null). Never omit fund.
 - A movement may be split across several activities when it bundles several purposes.
 - If the evidence is ambiguous, ask the user one precise question with concrete options instead of guessing.
 - If you have no reasonable clue, give up: a failed workflow is better than a wrong activity.
@@ -64,6 +65,7 @@ export const CreateActivityArgs = z.object({
   subcategory: z.string().optional(),
   fromAccount: z.string().optional(),
   toAccount: z.string().optional(),
+  fund: z.string().optional(),
 });
 
 export const EditActivityArgs = z.object({
@@ -121,7 +123,7 @@ export const RECONCILE_MOVEMENT_TOOLS: LlmTool[] = [
   {
     name: "createActivity",
     description:
-      "Create a new activity and link the movement to it for the given amount. Check searchActivities first: never create a duplicate of an activity that already exists and fits the movement. The activity's types (expense/revenue/investment/neutral) are derived from the accounts in its transactions: by default the counter-leg uses the user's expense account for negative amounts and revenue account for positive amounts. To record an investment or a transfer, set the counter-leg account explicitly (fromAccount or toAccount, ids from the vocabulary).",
+      "Create a new activity and link the movement to it for the given amount. Check searchActivities first: never create a duplicate of an activity that already exists and fits the movement. The activity's types (expense/revenue/investment/neutral) are derived from the accounts in its transactions: by default the counter-leg uses the user's expense account for negative amounts and revenue account for positive amounts. To record an investment or a transfer, set the counter-leg account explicitly (fromAccount or toAccount, ids from the vocabulary). Always set fund: the fund id from the vocabulary the money belongs to — normally the movement account's defaultFund — or \"untracked\" when that account has no fund.",
     parameters: {
       type: "object",
       properties: {
@@ -139,8 +141,13 @@ export const RECONCILE_MOVEMENT_TOOLS: LlmTool[] = [
           description:
             "Destination account id (defaults by movement sign; set for investments or transfers)",
         },
+        fund: {
+          type: "string",
+          description:
+            "Fund id from the vocabulary the activity's money belongs to (usually the movement account's defaultFund), or \"untracked\" when the account has no fund",
+        },
       },
-      required: ["name", "amount"],
+      required: ["name", "amount", "fund"],
     },
   },
   {

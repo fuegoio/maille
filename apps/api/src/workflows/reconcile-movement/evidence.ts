@@ -14,6 +14,8 @@ import {
 import { and, asc, desc, eq, gte, ilike, lte, ne } from "drizzle-orm";
 import type { Movement } from "@maille/core/movements";
 import { getActivityMovementsReconciliated } from "@maille/core/activities";
+import { getDefaultFundByAccount } from "@maille/core/funds";
+import { loadPositionsInput } from "@/api/funds/allocations";
 import type {
   Evidence,
   EvidenceActivity,
@@ -235,6 +237,7 @@ export async function buildEvidence(userId: string, movement: Movement): Promise
     projectRows,
     fundRows,
     counterpartyRows,
+    positionsInput,
   ] = await Promise.all([
     findSimilarMovements(userId, movement.name, movement.id),
     searchActivities(userId, { fromDate: dateWindowStart, toDate: dateWindowEnd }, simpleAccounts),
@@ -275,7 +278,13 @@ export async function buildEvidence(userId: string, movement: Movement): Promise
       .from(counterparties)
       .where(eq(counterparties.user, userId))
       .orderBy(asc(counterparties.name)),
+    loadPositionsInput(userId),
   ]);
+
+  // Each account's default fund: the fund holding the largest share of its
+  // balance. Exposed per account so the model picks it when setting a fund,
+  // and kept as a map for the executor's auto-attribution fallback.
+  const defaultFundByAccount = getDefaultFundByAccount(positionsInput);
 
   return {
     movement: {
@@ -293,12 +302,18 @@ export async function buildEvidence(userId: string, movement: Movement): Promise
     activitiesByDateWindow,
     activitiesByName,
     vocabulary: {
-      accounts: accountRows.map(({ id, name, type }) => ({ id, name, type })),
+      accounts: accountRows.map(({ id, name, type }) => ({
+        id,
+        name,
+        type,
+        defaultFund: defaultFundByAccount.get(id) ?? null,
+      })),
       categories: categoryRows,
       subcategories: subcategoryRows,
       projects: projectRows,
       funds: fundRows,
       counterparties: counterpartyRows,
     },
+    defaultFundByAccount,
   };
 }
