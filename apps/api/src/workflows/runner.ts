@@ -175,6 +175,7 @@ async function executeRun(
   { followUp = false }: { followUp?: boolean } = {},
 ): Promise<void> {
   const evidence = await buildEvidence(state.workflow.user, state.movement);
+  state.defaultFundByAccount = evidence.defaultFundByAccount;
 
   const runContext: RunContext = {
     pauseForQuestion: (question, options) =>

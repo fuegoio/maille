@@ -38,7 +38,8 @@ const { migrate } = await import("drizzle-orm/postgres-js/migrator");
 const { db } = await import("@/database");
 const { startServer } = await import("@/server");
 const { startWorkflows } = await import("@/workflows/queue");
-const { movementsActivities, movementWorkflows, movements } = await import("@/tables");
+const { movementsActivities, movementWorkflows, movements, transactions } =
+  await import("@/tables");
 
 await migrate(db, {
   migrationsFolder: fileURLToPath(new URL("../../drizzle", import.meta.url)),
@@ -111,8 +112,8 @@ const gql = async <T>(
 };
 
 const CREATE_ACCOUNT = /* GraphQL */ `
-  mutation CreateAccount($id: String!, $name: String!, $type: String!, $movements: Boolean) {
-    createAccount(id: $id, name: $name, type: $type, movements: $movements) {
+  mutation CreateAccount($id: String!, $name: String!, $type: String!, $movements: Boolean, $startingBalance: Float) {
+    createAccount(id: $id, name: $name, type: $type, movements: $movements, startingBalance: $startingBalance) {
       id
       type
     }
@@ -121,12 +122,13 @@ const CREATE_ACCOUNT = /* GraphQL */ `
 
 const createUser = async (): Promise<TestUser> => {
   const { userId, token } = await signUp();
-  const mkAccount = (name: string, type: string, withMovements = false) =>
+  const mkAccount = (name: string, type: string, withMovements = false, startingBalance?: number) =>
     gql<{ createAccount: { id: string } }>(token, CREATE_ACCOUNT, {
       id: crypto.randomUUID(),
       name,
       type,
       movements: withMovements,
+      startingBalance: startingBalance ?? null,
     }).then((data) => data.createAccount.id);
 
   const [bankAccountId, expenseAccountId, revenueAccountId, investmentAccountId] =
@@ -166,16 +168,50 @@ const createMovement = async (
   name: string,
   amount: number,
   date = "2026-09-01",
+  account?: string,
 ): Promise<string> => {
   const data = await gql<{ createMovement: { id: string } }>(user.token, CREATE_MOVEMENT, {
     id: crypto.randomUUID(),
     name,
     date,
     amount,
-    account: user.bankAccountId,
+    account: account ?? user.bankAccountId,
   });
   return data.createMovement.id;
 };
+
+const CREATE_FUND = /* GraphQL */ `
+  mutation CreateFund($id: String!, $name: String!) {
+    createFund(id: $id, name: $name) {
+      id
+    }
+  }
+`;
+
+const SET_FUND_ALLOCATIONS = /* GraphQL */ `
+  mutation SetFundAllocations($fund: String!, $allocations: [FundAllocationInput!]!) {
+    setFundAllocations(fund: $fund, allocations: $allocations) {
+      id
+    }
+  }
+`;
+
+const createFund = async (user: TestUser, name: string): Promise<string> => {
+  const data = await gql<{ createFund: { id: string } }>(user.token, CREATE_FUND, {
+    id: crypto.randomUUID(),
+    name,
+  });
+  return data.createFund.id;
+};
+
+const allocateToFund = async (user: TestUser, fund: string, account: string, amount: number) =>
+  gql(user.token, SET_FUND_ALLOCATIONS, {
+    fund,
+    allocations: [{ id: crypto.randomUUID(), account, amount }],
+  });
+
+const transactionsOfActivity = async (activityId: string) =>
+  db.select().from(transactions).where(eq(transactions.activity, activityId));
 
 const triggerWorkflowOnMovement = async (
   user: TestUser,
@@ -487,6 +523,129 @@ describe("AI workflows", () => {
         (event) => event.type === "updateWorkflow" && event.payload.status === "succeeded",
       ),
     ).toHaveLength(1);
+  });
+
+  it("sets the fund the model chose on the workflow-created transaction", async () => {
+    const user = await createUser();
+    const fundId = await createFund(user, "House");
+    mockMistral.enqueue(
+      toolCallResponse("createActivity", { name: "Paint", amount: -50, fund: fundId }),
+    );
+
+    const movementId = await createMovement(user, "PAINT SHOP", -50);
+    const workflowId = await triggerWorkflowOnMovement(user, movementId);
+    const row = await waitForWorkflowStatus(workflowId, ["succeeded"]);
+    const activityId = row.result?.createdActivities[0]!;
+
+    // The created transaction carries the fund leg on its balance side.
+    const txs = await transactionsOfActivity(activityId);
+    expect(txs).toHaveLength(1);
+    expect(txs[0]!.fundMoves).toHaveLength(1);
+    expect(txs[0]!.fundMoves![0]).toMatchObject({
+      fromFund: fundId,
+      toFund: null,
+      amount: 50,
+    });
+
+    // The tool contract requires fund, and the prompt states the rule.
+    const request = mockMistral.requests[0]!;
+    const createActivityTool = request.tools.find(
+      (tool) => tool.function.name === "createActivity",
+    );
+    expect(createActivityTool?.function.parameters?.required).toContain("fund");
+    expect(request.messages[0]?.content).toContain("must carry a fund");
+    // The funds are in the vocabulary the model picks from.
+    const task = JSON.parse(request.messages[1]?.content ?? "{}") as {
+      vocabulary: { funds: { id: string }[] };
+    };
+    expect(task.vocabulary.funds.map((fund) => fund.id)).toContain(fundId);
+  });
+
+  it('stores no fund legs when the model sets fund to "untracked"', async () => {
+    const user = await createUser();
+    const fundedAccountId = await gql<{ createAccount: { id: string } }>(
+      user.token,
+      CREATE_ACCOUNT,
+      {
+        id: crypto.randomUUID(),
+        name: "Savings",
+        type: "bank_account",
+        movements: true,
+        startingBalance: 1000,
+      },
+    ).then((data) => data.createAccount.id);
+    const fundId = await createFund(user, "House");
+    // The account has a default fund, but the model explicitly chose untracked.
+    await allocateToFund(user, fundId, fundedAccountId, 400);
+    mockMistral.enqueue(
+      toolCallResponse("createActivity", { name: "Misc", amount: -20, fund: "untracked" }),
+    );
+
+    const movementId = await createMovement(user, "MISC", -20, "2026-09-01", fundedAccountId);
+    const workflowId = await triggerWorkflowOnMovement(user, movementId);
+    const row = await waitForWorkflowStatus(workflowId, ["succeeded"]);
+
+    const txs = await transactionsOfActivity(row.result?.createdActivities[0]!);
+    expect(txs[0]!.fundMoves ?? []).toHaveLength(0);
+  });
+
+  it("auto-attributes the account's default fund when the model omits fund", async () => {
+    const user = await createUser();
+    const fundedAccountId = await gql<{ createAccount: { id: string } }>(
+      user.token,
+      CREATE_ACCOUNT,
+      {
+        id: crypto.randomUUID(),
+        name: "Savings",
+        type: "bank_account",
+        movements: true,
+        startingBalance: 1000,
+      },
+    ).then((data) => data.createAccount.id);
+    const fundId = await createFund(user, "House");
+    await allocateToFund(user, fundId, fundedAccountId, 400);
+    mockMistral.enqueue(toolCallResponse("createActivity", { name: "Paint", amount: -50 }));
+
+    const movementId = await createMovement(user, "PAINT SHOP", -50, "2026-09-01", fundedAccountId);
+    const workflowId = await triggerWorkflowOnMovement(user, movementId);
+    const row = await waitForWorkflowStatus(workflowId, ["succeeded"]);
+
+    // The evidence pack exposed the movement account's default fund.
+    const task = JSON.parse(mockMistral.requests[0]!.messages[1]?.content ?? "{}") as {
+      vocabulary: { accounts: { id: string; defaultFund: string | null }[] };
+    };
+    const accountVocab = task.vocabulary.accounts.find((account) => account.id === fundedAccountId);
+    expect(accountVocab?.defaultFund).toBe(fundId);
+
+    // The created transaction got the default fund leg without the model setting one.
+    const txs = await transactionsOfActivity(row.result?.createdActivities[0]!);
+    expect(txs[0]!.fundMoves).toHaveLength(1);
+    expect(txs[0]!.fundMoves![0]).toMatchObject({ fromFund: fundId, toFund: null, amount: 50 });
+  });
+
+  it("rejects an unknown fund id and lets the model correct itself", async () => {
+    const user = await createUser();
+    const fundId = await createFund(user, "House");
+    mockMistral.enqueue(
+      toolCallResponse("createActivity", { name: "Paint", amount: -50, fund: "not-a-fund" }),
+    );
+    mockMistral.enqueue(
+      toolCallResponse("createActivity", { name: "Paint", amount: -50, fund: fundId }),
+    );
+
+    const movementId = await createMovement(user, "PAINT SHOP", -50);
+    const workflowId = await triggerWorkflowOnMovement(user, movementId);
+    const row = await waitForWorkflowStatus(workflowId, ["succeeded"]);
+
+    // The model saw the refusal and corrected.
+    expect(mockMistral.requests).toHaveLength(2);
+    const toolResult = mockMistral.requests[1]!.messages.find(
+      (message) => message.role === "tool" && message.content?.includes("Unknown fund"),
+    );
+    expect(toolResult).toBeTruthy();
+
+    const txs = await transactionsOfActivity(row.result?.createdActivities[0]!);
+    expect(txs[0]!.fundMoves![0]).toMatchObject({ fromFund: fundId, toFund: null, amount: 50 });
   });
 
   it("links the movement to an existing activity instead of creating a duplicate", async () => {
