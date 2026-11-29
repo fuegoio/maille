@@ -38,24 +38,28 @@ interface LinkDateFilterProps {
   tolerance: DateTolerance | null;
   onChange: (tolerance: DateTolerance | null) => void;
   tooltip: React.ReactNode;
+  disabled?: boolean;
   className?: string;
 }
 
 /**
  * Date filter used by the link movement / link activity dialogs.
  * Configures how many days an item's date may differ from the
- * reference date. A null tolerance disables the filter.
+ * reference date. A null tolerance disables the filter. When
+ * `disabled` is set the filter cannot be toggled (used when an
+ * amount match must stay visible regardless of date).
  */
 export function LinkDateFilter({
   tolerance,
   onChange,
   tooltip,
+  disabled = false,
   className,
 }: LinkDateFilterProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <ButtonGroup className={className}>
+        <ButtonGroup className={className} aria-disabled={disabled}>
           <Button
             variant="outline"
             size="icon-sm"
@@ -71,6 +75,7 @@ export function LinkDateFilter({
               type="button"
               variant="outline"
               size="sm"
+              disabled={disabled}
               aria-pressed={tolerance === option.value}
               onClick={() =>
                 onChange(tolerance === option.value ? null : option.value)
