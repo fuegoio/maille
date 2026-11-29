@@ -1,0 +1,29 @@
+{
+  "name": "@maille/mcp",
+  "version": "0.0.1",
+  "description": "MCP server exposing every Maille API read and action as tools",
+  "bin": {
+    "maille-mcp": "./dist/maille-mcp.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./src/index.ts --outfile ./dist/maille-mcp.js --target node --minify",
+    "dev": "bun run ./src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.2.0",
+    "typescript": "^5.9.3"
+  }
+}
