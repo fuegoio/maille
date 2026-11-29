@@ -68,54 +68,50 @@ export function LinkMovementButton({
   const accounts = useAccounts((state) => state.accounts);
   const currencyFormatter = useCurrencyFormatter();
 
-  const { candidates, matchesAmount, neededByAccount } = React.useMemo(() => {
-    // Amount still needed on each of the activity's accounts:
-    // transaction total minus what linked movements already cover.
-    const reconciliatedByAccount = getActivityMovementsReconciliatedByAccount(
-      activity.transactions,
-      activity.movements,
-      accounts,
-      (movementId) => movements.find((m) => m.id === movementId),
-    );
-    const neededByAccount = new Map(
-      reconciliatedByAccount.map((rba) => [
-        rba.account,
-        _.round(rba.transactionTotal - rba.movementTotal, 2),
-      ]),
-    );
+  const { candidates, matchesAmount, neededByAccount, hasAmountMatch } =
+    React.useMemo(() => {
+      // Amount still needed on each of the activity's accounts:
+      // transaction total minus what linked movements already cover.
+      const reconciliatedByAccount = getActivityMovementsReconciliatedByAccount(
+        activity.transactions,
+        activity.movements,
+        accounts,
+        (movementId) => movements.find((m) => m.id === movementId),
+      );
+      const neededByAccount = new Map(
+        reconciliatedByAccount.map((rba) => [
+          rba.account,
+          _.round(rba.transactionTotal - rba.movementTotal, 2),
+        ]),
+      );
 
-    const matchesAmount = (movement: Movement) =>
-      neededByAccount.get(movement.account) !== undefined &&
-      _.round(movement.amount, 2) === neededByAccount.get(movement.account);
+      const matchesAmount = (movement: Movement) =>
+        neededByAccount.get(movement.account) !== undefined &&
+        _.round(movement.amount, 2) === neededByAccount.get(movement.account);
 
-    const candidates = movements.filter(
-      (movement) =>
-        !movement.activities.some((ma) => ma.activity === activity.id),
-    );
+      const candidates = movements.filter(
+        (movement) =>
+          !movement.activities.some((ma) => ma.activity === activity.id),
+      );
 
-    return { candidates, matchesAmount, neededByAccount };
-  }, [movements, accounts, activity]);
+      const hasAmountMatch = candidates.some(matchesAmount);
+
+      return { candidates, matchesAmount, neededByAccount, hasAmountMatch };
+    }, [movements, accounts, activity]);
+
+  // The amount filter has priority over the date filter: when a
+  // movement matches the needed amount it must stay visible, so the
+  // date filter is then disabled and treated as off.
+  const effectiveDateTolerance = hasAmountMatch ? null : dateTolerance;
 
   // Enable each filter by default only while at least one candidate
   // still matches the filters enabled so far, so the dialog never
-  // opens on an empty list. The date filter starts at the tightest
-  // tolerance that keeps a match.
+  // opens on an empty list. The amount filter is decided first, over
+  // all candidates. The date filter is never enabled by default: it
+  // stays a manual option, only available when no movement matches
+  // the needed amount.
   const computeDefaultFilters = () => {
     let pool = candidates;
-    let date: DateTolerance | null = null;
-    for (const tolerance of [0, 1, 2] as DateTolerance[]) {
-      if (
-        pool.some((movement) =>
-          matchesDateTolerance(movement.date, activity.date, tolerance),
-        )
-      ) {
-        date = tolerance;
-        pool = pool.filter((movement) =>
-          matchesDateTolerance(movement.date, activity.date, tolerance),
-        );
-        break;
-      }
-    }
     const amount = pool.some(matchesAmount);
     if (amount) pool = pool.filter(matchesAmount);
     const accountFilter = pool.some((movement) => movement.account === account);
@@ -123,7 +119,7 @@ export function LinkMovementButton({
     const unreconciled = pool.some(
       (movement) => movement.status !== "completed",
     );
-    return { date, amount, account: accountFilter, unreconciled };
+    return { date: null, amount, account: accountFilter, unreconciled };
   };
 
   const resetFilters = () => {
@@ -153,8 +149,12 @@ export function LinkMovementButton({
     const filtered = _.orderBy(
       baseMovements.filter((movement) => {
         if (
-          dateTolerance !== null &&
-          !matchesDateTolerance(movement.date, activity.date, dateTolerance)
+          effectiveDateTolerance !== null &&
+          !matchesDateTolerance(
+            movement.date,
+            activity.date,
+            effectiveDateTolerance,
+          )
         )
           return false;
         if (filterAmount && !matchesAmount(movement)) return false;
@@ -170,9 +170,13 @@ export function LinkMovementButton({
     return {
       filteredMovements: filtered,
       dateMatchCount:
-        dateTolerance !== null
+        effectiveDateTolerance !== null
           ? baseMovements.filter((movement) =>
-              matchesDateTolerance(movement.date, activity.date, dateTolerance),
+              matchesDateTolerance(
+                movement.date,
+                activity.date,
+                effectiveDateTolerance,
+              ),
             ).length
           : 0,
       amountMatchCount: baseMovements.filter(matchesAmount).length,
@@ -187,7 +191,7 @@ export function LinkMovementButton({
     filterAccount,
     filterAmount,
     filterUnreconciled,
-    dateTolerance,
+    effectiveDateTolerance,
     search,
   ]);
 
@@ -197,7 +201,7 @@ export function LinkMovementButton({
     filterAmount ||
     !filterAccount ||
     filterUnreconciled ||
-    dateTolerance !== null ||
+    effectiveDateTolerance !== null ||
     search !== "";
 
   const linkMovement = async (movement: Movement) => {
@@ -237,7 +241,7 @@ export function LinkMovementButton({
     useListKeyboardNavigation({
       items: filteredMovements,
       onSelect: linkMovement,
-      resetKey: `${dialogOpen}|${search}|${filterAmount}|${filterAccount}|${filterUnreconciled}|${dateTolerance}`,
+      resetKey: `${dialogOpen}|${search}|${filterAmount}|${filterAccount}|${filterUnreconciled}|${effectiveDateTolerance}`,
     });
 
   const toggleFilter = (toggle: () => void) => {
@@ -349,17 +353,20 @@ export function LinkMovementButton({
               </LinkFilterChip>
 
               <LinkDateFilter
-                tolerance={dateTolerance}
+                tolerance={effectiveDateTolerance}
+                disabled={hasAmountMatch}
                 onChange={(value) =>
                   toggleFilter(() => setDateTolerance(value))
                 }
                 tooltip={
                   <p>
-                    {dateTolerance !== null
-                      ? dateMatchCount > 0
-                        ? `Date filter on — ${dateMatchCount} movement${dateMatchCount === 1 ? "" : "s"} dated ${TOLERANCE_TEXT[dateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
-                        : `Date filter on — no movement dated ${TOLERANCE_TEXT[dateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
-                      : "Show only movements dated the same day as the activity, or at most 1 or 2 days from it."}
+                    {hasAmountMatch
+                      ? "Disabled while a movement matches the needed amount, so amount matches stay visible regardless of date."
+                      : effectiveDateTolerance !== null
+                        ? dateMatchCount > 0
+                          ? `Date filter on — ${dateMatchCount} movement${dateMatchCount === 1 ? "" : "s"} dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
+                          : `Date filter on — no movement dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
+                        : "Show only movements dated the same day as the activity, or at most 1 or 2 days from it."}
                   </p>
                 }
               />
