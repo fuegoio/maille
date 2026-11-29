@@ -62,17 +62,31 @@ export function ActivityTransactions({
     // Amount changes carry over to the transaction's fund moves so fund
     // balances stay in sync (same behavior as the create-activity modal)
     const updatedAmount = updateFields.amount;
+    const accountChanged =
+      updateFields.fromAccount !== undefined ||
+      updateFields.toAccount !== undefined;
     const effectiveFundMoves =
       fundMoves !== undefined
         ? fundMoves
-        : updatedAmount !== undefined &&
-            transaction.fundMoves &&
-            transaction.fundMoves.length > 0
-          ? transaction.fundMoves.map((move) => ({
-              ...move,
-              amount: updatedAmount,
-            }))
-          : undefined;
+        : // An account change re-pins each side to its account's default
+          // fund, like the create-activity modal does
+          accountChanged
+          ? classifyFundMoves({
+              fromAccount: updateFields.fromAccount ?? transaction.fromAccount,
+              toAccount: updateFields.toAccount ?? transaction.toAccount,
+              amount: updatedAmount ?? transaction.amount,
+              accounts,
+              defaultFundByAccount,
+              date: activity.date,
+            })
+          : updatedAmount !== undefined &&
+              transaction.fundMoves &&
+              transaction.fundMoves.length > 0
+            ? transaction.fundMoves.map((move) => ({
+                ...move,
+                amount: updatedAmount,
+              }))
+            : undefined;
 
     mutate({
       name: "updateTransaction",

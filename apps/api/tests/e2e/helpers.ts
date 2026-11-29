@@ -47,7 +47,18 @@ export type MistralRequest = {
     tool_calls?: { id: string; type: string; function: { name: string; arguments: string } }[];
     tool_call_id?: string;
   }[];
-  tools: { type: string; function: { name: string } }[];
+  tools: {
+    type: string;
+    function: {
+      name: string;
+      arguments?: string;
+      parameters?: {
+        type?: string;
+        properties?: Record<string, unknown>;
+        required?: string[];
+      };
+    };
+  }[];
 };
 
 export type ScriptedResponse = (

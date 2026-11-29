@@ -531,6 +531,18 @@ function AddActivityForm({
       );
       const activityDate = extractedDate || movement.date;
 
+      const transactionId = crypto.randomUUID();
+      // Each side lands in its account's default fund, so the activity
+      // is classified from the start
+      const fundMoves = classifyFundMoves({
+        fromAccount: fromAccount ?? "",
+        toAccount: toAccount ?? "",
+        amount: Math.abs(movement.amount),
+        accounts,
+        defaultFundByAccount,
+        date: activityDate,
+      });
+
       const newActivity = {
         id: crypto.randomUUID(),
         name: movement.name,
@@ -541,10 +553,17 @@ function AddActivityForm({
         project: data.project || null,
         transactions: [
           {
-            id: crypto.randomUUID(),
+            id: transactionId,
             fromAccount: fromAccount!,
             toAccount: toAccount!,
             amount: Math.abs(movement.amount),
+            fundMoves: fundMoves.map((move) => ({
+              id: move.id,
+              fromFund: move.fromFund,
+              toFund: move.toFund,
+              amount: move.amount,
+              note: move.note,
+            })),
           },
         ],
         movements: [
@@ -554,6 +573,23 @@ function AddActivityForm({
             amount: movement.amount,
           },
         ],
+      };
+
+      const eventPayload = {
+        ...newActivity,
+        transactions: newActivity.transactions.map((t) => ({
+          ...t,
+          fundMoves: fundMoves.map((move) => ({
+            id: move.id,
+            fromFund: move.fromFund,
+            toFund: move.toFund,
+            amount: move.amount,
+            // Fund moves date with their activity, never the staging moment
+            date: newActivity.date,
+            note: move.note,
+            transaction: t.id,
+          })),
+        })),
       };
 
       mutate({
@@ -566,7 +602,7 @@ function AddActivityForm({
         events: [
           {
             type: "createActivity",
-            payload: newActivity,
+            payload: eventPayload,
           },
           activityCreateHistoryEvent(newActivity.id),
         ],
@@ -739,7 +775,19 @@ function AddActivityForm({
                         toInvestment: t.toInvestment || null,
                         toQuantity: t.toQuantity ?? null,
                         amount: t.amount,
-                        fundMoves: t.fundMoves ?? [],
+                        // Template rows without legs classify into their
+                        // accounts' default funds, like a fresh row
+                        fundMoves:
+                          t.fundMoves && t.fundMoves.length > 0
+                            ? t.fundMoves
+                            : classifyFundMoves({
+                                fromAccount: t.fromAccount,
+                                toAccount: t.toAccount,
+                                amount: t.amount,
+                                accounts,
+                                defaultFundByAccount,
+                                date: date ?? new Date(),
+                              }),
                       })),
                     );
                   }}

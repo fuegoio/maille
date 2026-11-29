@@ -22,6 +22,7 @@ const evidence = (overrides: Partial<Evidence> = {}): Evidence => ({
     funds: [],
     counterparties: [],
   },
+  defaultFundByAccount: new Map<string, string | null>(),
   ...overrides,
 });
 
