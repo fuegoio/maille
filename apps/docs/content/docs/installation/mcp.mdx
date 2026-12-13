@@ -1,0 +1,89 @@
+---
+title: MCP server
+description: Connect Mistral Vibe, Claude, or ChatGPT to your ledger over MCP with OAuth.
+---
+
+Maille ships a remote [MCP](https://modelcontextprotocol.io) server. Assistants
+connect to it with OAuth: you sign in to Maille in your browser, approve the
+access, and the assistant receives a token for your ledger only.
+
+## Enable it
+
+The MCP server needs the public URL of your API. Add it to `apps/api/.env`:
+
+```bash title="apps/api/.env"
+# Public origin of the API. Enables the MCP server at /api/mcp.
+BETTER_AUTH_URL="https://maille.example.com"
+# Public origin of the web UI, if different from the API (login and consent pages).
+UI_URL="https://maille.example.com"
+```
+
+The MCP endpoint is then `https://maille.example.com/api/mcp`.
+
+<Callout type="warn">
+  Clients discover OAuth through `/.well-known/oauth-protected-resource` and
+  `/.well-known/oauth-authorization-server` at the root of your domain. If a reverse proxy sits in
+  front of Maille, route `/.well-known/oauth-*` to the API as well as `/api/*`.
+</Callout>
+
+ChatGPT and Claude connect from their own servers, so your instance must be
+reachable from the internet over HTTPS. Mistral Vibe can also use a local
+instance (`BETTER_AUTH_URL="http://localhost:3000"`).
+
+## Connect an assistant
+
+### Mistral Vibe
+
+```bash
+vibe mcp add --name maille --url https://maille.example.com/api/mcp --transport http
+```
+
+Vibe opens your browser to sign in and approve. Inside a session, `/mcp login maille`
+signs in again.
+
+### Claude
+
+In Claude, open **Customize → Connectors**, click **+ Add → Add custom
+connector**, and paste `https://maille.example.com/api/mcp`. In Claude Code:
+
+```bash
+claude mcp add --transport http maille https://maille.example.com/api/mcp
+```
+
+### ChatGPT
+
+In ChatGPT, open **Plugins → Add custom MCP server**, paste
+`https://maille.example.com/api/mcp`, and choose **OAuth**.
+
+## Permissions
+
+The consent page lists what the assistant asks for. You can untick the optional
+ones:
+
+| Permission       | Scope            | Allows                                                        |
+| ---------------- | ---------------- | ------------------------------------------------------------- |
+| Read your ledger | `maille:read`    | Accounts, activities, movements, funds, projects, assets      |
+| Edit your ledger | `maille:write`   | Create and update activities, reconcile movements             |
+| Stay connected   | `offline_access` | Refresh tokens, so you don't have to sign in again every hour |
+
+## Tools
+
+| Tool                          | Scope          | Description                                             |
+| ----------------------------- | -------------- | ------------------------------------------------------- |
+| `get_ledger_overview`         | `maille:read`  | Accounts, categories, subcategories, projects, funds    |
+| `list_movements`              | `maille:read`  | Movements, filtered by status, account, text, dates     |
+| `list_activities`             | `maille:read`  | Activities, filtered by status, category, project, text |
+| `list_assets_and_investments` | `maille:read`  | Assets, valuations, investments, prices                 |
+| `create_activity`             | `maille:write` | Activity with one transaction, optionally reconciled    |
+| `update_activity`             | `maille:write` | Name, description, date, category, project              |
+| `reconcile_movement`          | `maille:write` | Link a movement to an activity                          |
+| `unreconcile_movement`        | `maille:write` | Remove a movement-activity link                         |
+
+Changes made through MCP go through the same API as the web UI: they appear in
+the activity history and sync to open browsers.
+
+## Client registration
+
+Assistants register themselves through OAuth dynamic client registration. Anyone
+can register a client, but no client gets a token without a signed-in user
+approving it on the consent page.
