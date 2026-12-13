@@ -14,6 +14,7 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "^1.7.30",
     "@hookform/resolvers": "5.2.0",
     "@kitlangton/rolling-number": "^0.4.1",
     "@maille/core": "*",
@@ -22,7 +23,7 @@
     "@tanstack/react-query": "^5.96.2",
     "@tanstack/react-router": "^1.168.10",
     "@tanstack/react-virtual": "^3.14.13",
-    "better-auth": "^1.5.6",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
