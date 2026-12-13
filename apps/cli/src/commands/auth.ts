@@ -78,7 +78,7 @@ authCommand
   .action(async (opts) => {
     const config = readConfig();
     const apiUrl = opts.url ?? config.apiUrl;
-    const uiUrl = opts.uiUrl ?? config.uiUrl ?? "https://maille.alexistac.net";
+    const uiUrl = opts.uiUrl ?? config.uiUrl ?? "https://maille.orion.alexistac.net";
 
     const authClient = createCliAuthClient(apiUrl);
 

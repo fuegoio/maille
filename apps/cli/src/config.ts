@@ -18,8 +18,8 @@ export interface Config {
 }
 
 const DEFAULT_CONFIG: Config = {
-  apiUrl: "https://maille.alexistac.net/api",
-  uiUrl: "https://maille.alexistac.net",
+  apiUrl: "https://maille.orion.alexistac.net/api",
+  uiUrl: "https://maille.orion.alexistac.net",
   token: null,
   user: null,
 };
