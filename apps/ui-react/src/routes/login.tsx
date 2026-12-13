@@ -14,7 +14,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth";
+import { authClient, isOAuthFlow, isOAuthRedirect } from "@/lib/auth";
 
 const searchParamsSchema = z.object({
   redirect: z.string().optional(),
@@ -25,7 +25,8 @@ export const Route = createFileRoute("/login")({
   validateSearch: searchParamsSchema,
   loader: async () => {
     const res = await authClient.getSession();
-    if (res.data) {
+    // An OAuth client can require a fresh sign-in (prompt=login).
+    if (res.data && !isOAuthFlow()) {
       throw redirect({
         to: "/",
       });
@@ -52,7 +53,7 @@ function RouteComponent() {
 
   const onSubmit = async ({ email, password }: z.infer<typeof formSchema>) => {
     setLoading(true);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email,
       password,
       callbackURL: redirect || window.location.origin,
@@ -62,6 +63,9 @@ function RouteComponent() {
       form.setError("password", {
         message: error.message,
       });
+    } else if (isOAuthRedirect(data)) {
+      // The auth client is taking the browser to the next authorization step.
+      return;
     } else {
       await navigate({ to: redirect || "/" });
     }
