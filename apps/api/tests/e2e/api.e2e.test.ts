@@ -1551,8 +1551,20 @@ describe("MCP server", () => {
     const tools = await mcpRequest(accessToken, "tools/list");
     const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
     expect(toolNames).toContain("list_activities");
+    expect(toolNames).toContain("list_views");
+    expect(toolNames).toContain("list_workflows");
+    expect(toolNames).toContain("extract_movements");
     expect(toolNames).not.toContain("create_movement");
     expect(toolNames).not.toContain("create_activity");
+    expect(toolNames).not.toContain("create_account");
+    expect(toolNames).not.toContain("delete_activity");
+    expect(toolNames).not.toContain("add_transaction");
+    expect(toolNames).not.toContain("create_fund");
+    expect(toolNames).not.toContain("create_asset");
+    expect(toolNames).not.toContain("create_investment");
+    expect(toolNames).not.toContain("create_contact");
+    expect(toolNames).not.toContain("share_activity");
+    expect(toolNames).not.toContain("trigger_workflow");
     expect(toolNames).not.toContain("reconcile_movement");
   });
 
