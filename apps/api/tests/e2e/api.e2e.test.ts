@@ -1471,7 +1471,12 @@ describe("MCP server", () => {
     const tools = await mcpRequest(accessToken, "tools/list");
     const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
     expect(toolNames).toEqual(
-      expect.arrayContaining(["get_ledger_overview", "list_movements", "create_activity"]),
+      expect.arrayContaining([
+        "get_ledger_overview",
+        "list_movements",
+        "create_movement",
+        "create_activity",
+      ]),
     );
 
     const overview = (await callMcpTool(accessToken, "get_ledger_overview", {})).json();
@@ -1503,6 +1508,21 @@ describe("MCP server", () => {
     expect(movement?.status).toBe("completed");
     expect(movement?.activities.map((link) => link.activity)).toEqual([activity.id]);
 
+    // A movement can also be created over MCP and reconciled in the same call.
+    const createdMovement = await callMcpTool(accessToken, "create_movement", {
+      name: "CB SNACK",
+      date: "2026-01-16",
+      amount: -5.5,
+      account: user.bankAccountId,
+      activity: { id: activity.id, amount: -5.5 },
+    });
+    expect(createdMovement.isError).toBe(false);
+    expect(createdMovement.json().status).toBe("completed");
+    const { movements: afterMovements } = await queryMovements(user);
+    const snack = afterMovements.find((m) => m.name === "CB SNACK");
+    expect(snack?.status).toBe("completed");
+    expect(snack?.activities.map((link) => link.activity)).toEqual([activity.id]);
+
     // Writes are attributed to the OAuth client in the sync events.
     const { events } = await queryEvents(user);
     expect(events.some((event) => event.clientId === `mcp-${client.clientId}`)).toBe(true);
@@ -1531,6 +1551,7 @@ describe("MCP server", () => {
     const tools = await mcpRequest(accessToken, "tools/list");
     const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
     expect(toolNames).toContain("list_activities");
+    expect(toolNames).not.toContain("create_movement");
     expect(toolNames).not.toContain("create_activity");
     expect(toolNames).not.toContain("reconcile_movement");
   });
