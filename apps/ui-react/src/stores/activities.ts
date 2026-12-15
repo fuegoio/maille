@@ -86,6 +86,14 @@ interface ActivitiesState {
       history?: SerializedHistoryEntry[];
     },
   ) => Activity;
+  setActivities: (
+    activities: (Omit<
+      Activity,
+      "types" | "amounts" | "amount" | "status" | "history"
+    > & {
+      history?: SerializedHistoryEntry[];
+    })[],
+  ) => void;
   updateActivity: (
     activityId: string,
     update: {
@@ -397,6 +405,26 @@ export const useActivities = create<ActivitiesState>()(
         }));
 
         return newActivity;
+      },
+
+      setActivities: (activities) => {
+        // One write for the whole list: per-item set() calls each trigger a
+        // full persist serialization, which freezes the tab on large datasets.
+        const movementsById = new Map(
+          useMovements
+            .getState()
+            .movements.map((movement) => [movement.id, movement]),
+        );
+        const getMovementById = (movementId: string) =>
+          movementsById.get(movementId);
+
+        set({
+          activities: activities.map((activity) => ({
+            ...activity,
+            history: activity.history ?? [],
+            ...activityDerivedFields(activity, getMovementById),
+          })),
+        });
       },
 
       updateActivity: (

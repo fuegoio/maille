@@ -298,33 +298,39 @@ export const fetchUserData = async () => {
     lastEventTimestamp: Date.now(),
   });
 
-  // Clear existing data and populate stores
-  clearAllStores();
+  // Populate every store with a single write that both clears and fills it:
+  // per-item set() calls each trigger a full persist serialization to
+  // localStorage, which freezes the tab on large datasets.
 
   // Populate accounts
-  userData.accounts.forEach((account) => {
-    useAccounts.getState().addAccount({
+  useAccounts.setState({
+    accounts: userData.accounts.map((account) => ({
       ...account,
       type: account.type as AccountType,
       sharing: account.sharing.map((sharing) => ({
         ...sharing,
         role: sharing.role as "primary" | "secondary",
       })),
-    });
+    })),
   });
 
   // Populate movements
-  userData.movements.forEach((movement) => {
-    useMovements.getState().addMovement({
+  useMovements.setState({
+    movements: userData.movements.map((movement) => ({
       ...movement,
       date: new Date(movement.date),
       history: movement.history.map(deserializeHistoryEntry),
-    });
+      status:
+        movement.activities.reduce((sum, ma) => sum + ma.amount, 0) ===
+        movement.amount
+          ? "completed"
+          : "incomplete",
+    })),
   });
 
-  // Populate activities
-  userData.activities.forEach((activity) => {
-    useActivities.getState().addActivity({
+  // Populate activities, with derived fields computed in one batched write
+  useActivities.getState().setActivities(
+    userData.activities.map((activity) => ({
       ...activity,
       date: new Date(activity.date),
       history: activity.history.map(deserializeHistoryEntry),
@@ -335,65 +341,73 @@ export const fetchUserData = async () => {
           date: new Date(fundMove.date),
         })),
       })),
-    });
+    })),
+  );
+
+  // Populate activity categories and subcategories
+  useActivities.setState({
+    activityCategories: userData.activityCategories,
+    activitySubcategories: userData.activitySubcategories,
   });
 
-  // Populate asset depreciations
-  userData.assetDepreciations.forEach((depreciation) => {
-    useAssetDepreciations.getState().addDepreciation({
-      ...depreciation,
-      method: "linear",
-      startMonth: new Date(depreciation.startMonth),
-    });
-  });
-
-  // Populate activity categories
-  userData.activityCategories.forEach((category) => {
-    useActivities.getState().addActivityCategory({
-      ...category,
-    });
-  });
-
-  // Populate activity subcategories
-  userData.activitySubcategories.forEach((subcategory) => {
-    useActivities.getState().addActivitySubcategory({
-      ...subcategory,
-    });
+  // Populate asset depreciations, keeping one schedule per asset
+  const depreciationsByAsset = new Map(
+    userData.assetDepreciations.map((depreciation) => [
+      depreciation.asset,
+      {
+        ...depreciation,
+        method: "linear" as const,
+        startMonth: new Date(depreciation.startMonth),
+      },
+    ]),
+  );
+  useAssetDepreciations.setState({
+    depreciations: [...depreciationsByAsset.values()],
   });
 
   // Populate projects
-  userData.projects.forEach((project) => {
-    useProjects.getState().addProject({
+  useProjects.setState({
+    projects: userData.projects.map((project) => ({
       ...project,
       startDate: project.startDate ? new Date(project.startDate) : null,
       endDate: project.endDate ? new Date(project.endDate) : null,
-    });
+    })),
   });
 
-  // Populate funds
-  userData.funds.forEach((fund) => {
-    useFunds.getState().addFund({
-      ...fund,
-      startDate: fund.startDate ? new Date(fund.startDate) : null,
-      endDate: fund.endDate ? new Date(fund.endDate) : null,
-    });
+  // Populate funds (last one wins per id) and fund allocations
+  const fundsById = new Map(
+    userData.funds.map((fund) => [
+      fund.id,
+      {
+        ...fund,
+        startDate: fund.startDate ? new Date(fund.startDate) : null,
+        endDate: fund.endDate ? new Date(fund.endDate) : null,
+      },
+    ]),
+  );
+  useFunds.setState({
+    funds: [...fundsById.values()],
+    fundAllocations: userData.fundAllocations,
   });
 
-  // Populate fund allocations
-  useFunds.setState({ fundAllocations: userData.fundAllocations });
-
-  // Populate assets
-  userData.assets.forEach((asset) => {
-    useAssets.getState().addAsset({
+  // Populate assets and their estimated values
+  useAssets.setState({
+    assets: userData.assets.map((asset) => ({
       ...asset,
-    });
+      value: 0, // TODO: determine value of asset
+    })),
+    assetValuations: userData.assetValuations.map((valuation) => ({
+      ...valuation,
+      date: new Date(valuation.date),
+    })),
   });
 
   // Populate counterparties
-  userData.counterparties.forEach((counterparty) => {
-    useCounterparties.getState().addCounterparty({
+  useCounterparties.setState({
+    counterparties: userData.counterparties.map((counterparty) => ({
       ...counterparty,
-    });
+      value: 0, // TODO: determine value of counterparty
+    })),
   });
 
   // Populate investments and their price points
@@ -405,21 +419,12 @@ export const fetchUserData = async () => {
     })),
   });
 
-  // Populate asset estimated values
-  useAssets.setState({
-    assets: useAssets.getState().assets,
-    assetValuations: userData.assetValuations.map((valuation) => ({
-      ...valuation,
-      date: new Date(valuation.date),
-    })),
-  });
-
   // Populate contacts
-  userData.contacts.forEach((contact) => {
-    useContacts.getState().addContact({
+  useContacts.setState({
+    contacts: userData.contacts.map((contact) => ({
       ...contact,
       createdAt: new Date(contact.createdAt),
-    });
+    })),
   });
 
   // Populate views
@@ -436,30 +441,34 @@ export const fetchUserData = async () => {
     })),
   );
 
-  // Populate workflows
-  userData.workflows.forEach((workflow) => {
-    useWorkflows.getState().upsertWorkflow({
-      id: workflow.id,
-      movement: workflow.movement,
-      status: workflow.status as MovementWorkflow["status"],
-      trigger: workflow.trigger as MovementWorkflow["trigger"],
-      attempts: workflow.attempts,
-      messages: workflow.messages.map((msg) => ({
-        id: msg.id,
-        role: msg.role as MovementWorkflow["messages"][number]["role"],
-        content: msg.content,
-        options: msg.options ?? undefined,
-        optionId: msg.optionId ?? undefined,
-        createdAt: new Date(msg.createdAt * 1000).toISOString(),
-      })),
-      result: workflow.result
-        ? (JSON.parse(workflow.result) as MovementWorkflow["result"])
-        : null,
-      error: workflow.error,
-      createdAt: new Date(workflow.createdAt * 1000).toISOString(),
-      updatedAt: new Date(workflow.updatedAt * 1000).toISOString(),
-    });
-  });
+  // Populate workflows, last one wins per id
+  const workflowsById = new Map(
+    userData.workflows.map((workflow) => [
+      workflow.id,
+      {
+        id: workflow.id,
+        movement: workflow.movement,
+        status: workflow.status as MovementWorkflow["status"],
+        trigger: workflow.trigger as MovementWorkflow["trigger"],
+        attempts: workflow.attempts,
+        messages: workflow.messages.map((msg) => ({
+          id: msg.id,
+          role: msg.role as MovementWorkflow["messages"][number]["role"],
+          content: msg.content,
+          options: msg.options ?? undefined,
+          optionId: msg.optionId ?? undefined,
+          createdAt: new Date(msg.createdAt * 1000).toISOString(),
+        })),
+        result: workflow.result
+          ? (JSON.parse(workflow.result) as MovementWorkflow["result"])
+          : null,
+        error: workflow.error,
+        createdAt: new Date(workflow.createdAt * 1000).toISOString(),
+        updatedAt: new Date(workflow.updatedAt * 1000).toISOString(),
+      },
+    ]),
+  );
+  useWorkflows.setState({ workflows: [...workflowsById.values()] });
 
   return userData;
 };
