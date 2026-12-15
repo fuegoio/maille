@@ -18,6 +18,12 @@ process.env.DATABASE_URL = `postgres://postgres:postgres@localhost:5432/${databa
 process.env.GOOGLE_CLIENT_ID = "test-client-id";
 process.env.GOOGLE_CLIENT_SECRET = "test-secret";
 process.env.LOG_LEVEL = "silent";
+// Public URLs of the MCP OAuth provider. Tokens are verified in-process, so
+// they don't need to match the random port the test server listens on.
+const MCP_ORIGIN = "http://localhost:3999";
+const MCP_UI_ORIGIN = "http://localhost:5999";
+process.env.BETTER_AUTH_URL = MCP_ORIGIN;
+process.env.UI_URL = MCP_UI_ORIGIN;
 
 const { migrate } = await import("drizzle-orm/postgres-js/migrator");
 const { db } = await import("@/database");
@@ -123,6 +129,74 @@ const createUser = async (): Promise<TestUser> => {
   };
 };
 
+const CREATE_MOVEMENT = /* GraphQL */ `
+  mutation CreateMovement($id: String!, $name: String!, $date: Date!, $amount: Float!, $account: String!) {
+    createMovement(id: $id, name: $name, date: $date, amount: $amount, account: $account) {
+      id
+      status
+    }
+  }
+`;
+
+const createMovement = async (
+  user: TestUser,
+  name: string,
+  amount: number,
+  date = "2026-09-01",
+  account?: string,
+): Promise<string> => {
+  const data = await gql<{ createMovement: { id: string } }>(user.token, CREATE_MOVEMENT, {
+    id: crypto.randomUUID(),
+    name,
+    date,
+    amount,
+    account: account ?? user.bankAccountId,
+  });
+  return data.createMovement.id;
+};
+
+const MOVEMENT_QUERY = /* GraphQL */ `
+  query Movement {
+    movements {
+      id
+      name
+      amount
+      status
+      activities {
+        id
+        activity
+        amount
+      }
+    }
+  }
+`;
+
+const queryMovements = async (user: TestUser) =>
+  gql<{
+    movements: {
+      id: string;
+      name: string;
+      amount: number;
+      status: "incomplete" | "completed";
+      activities: { id: string; activity: string; amount: number }[];
+    }[];
+  }>(user.token, MOVEMENT_QUERY, {});
+
+const EVENTS_QUERY = /* GraphQL */ `
+  query Events($lastSync: Float!) {
+    events(lastSync: $lastSync) {
+      type
+      payload
+      clientId
+    }
+  }
+`;
+
+const queryEvents = async (user: TestUser) =>
+  gql<{ events: { type: string; payload: string; clientId: string }[] }>(user.token, EVENTS_QUERY, {
+    lastSync: 0,
+  });
+
 const CREATE_INVESTMENT = /* GraphQL */ `
   mutation CreateInvestment(
     $id: String!
@@ -205,5 +279,338 @@ describe("investments", () => {
       `query { investments { id initialPrice } }`,
     );
     expect(data.investments.find((i) => i.id === investmentId)?.initialPrice).toBeNull();
+  });
+});
+
+//
+// MCP server (OAuth 2.1)
+//
+
+const MCP_RESOURCE = `${MCP_ORIGIN}/api/mcp`;
+const MCP_REDIRECT_URI = "http://127.0.0.1:47823/callback";
+
+type McpClient = { clientId: string };
+
+const registerMcpClient = async (): Promise<McpClient> => {
+  const response = await fetch(`${baseUrl}/api/auth/oauth2/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      client_name: "E2E MCP client",
+      redirect_uris: [MCP_REDIRECT_URI],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    }),
+  });
+  expect(response.status).toBe(201);
+  const body = (await response.json()) as { client_id: string };
+  return { clientId: body.client_id };
+};
+
+const pkce = async () => {
+  const verifier = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: Buffer.from(digest).toString("base64url") };
+};
+
+/**
+ * Runs the authorization code flow the way an MCP client does, with the
+ * user's browser session standing in for the login page.
+ */
+const authorizeMcpClient = async (
+  user: TestUser,
+  client: McpClient,
+  scope: string,
+): Promise<{ accessToken: string; refreshToken: string; scope: string }> => {
+  const { verifier, challenge } = await pkce();
+  const authorizeUrl = new URL(`${baseUrl}/api/auth/oauth2/authorize`);
+  for (const [key, value] of Object.entries({
+    response_type: "code",
+    client_id: client.clientId,
+    redirect_uri: MCP_REDIRECT_URI,
+    scope,
+    state: "e2e-state",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    resource: MCP_RESOURCE,
+  })) {
+    authorizeUrl.searchParams.set(key, value);
+  }
+
+  const authorize = await fetch(authorizeUrl, {
+    redirect: "manual",
+    headers: { authorization: `Bearer ${user.token}` },
+  });
+  const consentPage = new URL(authorize.headers.get("location") ?? "");
+  expect(`${consentPage.origin}${consentPage.pathname}`).toBe(`${MCP_UI_ORIGIN}/consent`);
+
+  const consent = await fetch(`${baseUrl}/api/auth/oauth2/consent`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      authorization: `Bearer ${user.token}`,
+    },
+    body: JSON.stringify({ accept: true, oauth_query: consentPage.search.slice(1) }),
+  });
+  expect(consent.status).toBe(200);
+  const { url } = (await consent.json()) as { url: string };
+  const callback = new URL(url);
+  expect(callback.searchParams.get("state")).toBe("e2e-state");
+
+  const token = await fetch(`${baseUrl}/api/auth/oauth2/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: callback.searchParams.get("code") ?? "",
+      redirect_uri: MCP_REDIRECT_URI,
+      client_id: client.clientId,
+      code_verifier: verifier,
+      resource: MCP_RESOURCE,
+    }),
+  });
+  expect(token.status).toBe(200);
+  const tokens = (await token.json()) as {
+    access_token: string;
+    refresh_token: string;
+    scope: string;
+  };
+  return {
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    scope: tokens.scope,
+  };
+};
+
+/** Sends one JSON-RPC request to the MCP endpoint and decodes the (SSE or JSON) reply. */
+const mcpRequest = async (
+  accessToken: string,
+  method: string,
+  params?: Record<string, unknown>,
+): Promise<{ status: number; wwwAuthenticate: string | null; body: any }> => {
+  const response = await fetch(`${baseUrl}/api/mcp`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${accessToken}`,
+      ...(method === "initialize" ? {} : { "mcp-protocol-version": "2025-06-18" }),
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const text = await response.text();
+  const json = response.headers.get("content-type")?.includes("text/event-stream")
+    ? text
+        .split("\n")
+        .filter((line) => line.startsWith("data: "))
+        .map((line) => JSON.parse(line.slice("data: ".length)))
+        .at(-1)
+    : text
+      ? JSON.parse(text)
+      : null;
+  return {
+    status: response.status,
+    wwwAuthenticate: response.headers.get("www-authenticate"),
+    body: json,
+  };
+};
+
+const callMcpTool = async (accessToken: string, name: string, args: Record<string, unknown>) => {
+  const { body } = await mcpRequest(accessToken, "tools/call", { name, arguments: args });
+  const result = body.result as { isError?: boolean; content: { text: string }[] };
+  return {
+    isError: result.isError ?? false,
+    text: result.content[0]?.text ?? "",
+    json: () => JSON.parse(result.content[0]?.text ?? "null"),
+  };
+};
+
+describe("MCP server", () => {
+  it("advertises OAuth discovery for MCP clients", async () => {
+    const resource = await fetch(`${baseUrl}/.well-known/oauth-protected-resource/api/mcp`);
+    expect(resource.status).toBe(200);
+    expect(resource.headers.get("access-control-allow-origin")).toBe("*");
+    const resourceMetadata = (await resource.json()) as {
+      resource: string;
+      authorization_servers: string[];
+      scopes_supported: string[];
+    };
+    expect(resourceMetadata.resource).toBe(MCP_RESOURCE);
+    expect(resourceMetadata.authorization_servers).toEqual([MCP_ORIGIN]);
+    expect(resourceMetadata.scopes_supported).toEqual(["maille:read", "maille:write"]);
+
+    const server = await fetch(`${baseUrl}/.well-known/oauth-authorization-server`);
+    const serverMetadata = (await server.json()) as Record<string, unknown>;
+    expect(serverMetadata.issuer).toBe(MCP_ORIGIN);
+    expect(serverMetadata.registration_endpoint).toBe(`${MCP_ORIGIN}/api/auth/oauth2/register`);
+    expect(serverMetadata.code_challenge_methods_supported).toEqual(["S256"]);
+  });
+
+  it("challenges unauthenticated requests and rejects session tokens", async () => {
+    const anonymous = await mcpRequest("", "tools/list");
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.wwwAuthenticate).toContain(
+      `resource_metadata="${MCP_ORIGIN}/.well-known/oauth-protected-resource/api/mcp"`,
+    );
+
+    const user = await createUser();
+    const withSessionToken = await mcpRequest(user.token, "tools/list");
+    expect(withSessionToken.status).toBe(401);
+  });
+
+  it("sends the user to the UI login page when not signed in", async () => {
+    const client = await registerMcpClient();
+    const { challenge } = await pkce();
+    const authorizeUrl = new URL(`${baseUrl}/api/auth/oauth2/authorize`);
+    authorizeUrl.search = new URLSearchParams({
+      response_type: "code",
+      client_id: client.clientId,
+      redirect_uri: MCP_REDIRECT_URI,
+      scope: "maille:read",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      resource: MCP_RESOURCE,
+    }).toString();
+    const response = await fetch(authorizeUrl, { redirect: "manual" });
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(`${location.origin}${location.pathname}`).toBe(`${MCP_UI_ORIGIN}/login`);
+    expect(location.searchParams.get("sig")).toBeTruthy();
+  });
+
+  it("reads and writes the ledger with a consented token", async () => {
+    const user = await createUser();
+    const client = await registerMcpClient();
+    const { accessToken, refreshToken, scope } = await authorizeMcpClient(
+      user,
+      client,
+      "maille:read maille:write offline_access",
+    );
+    expect(scope).toBe("maille:read maille:write offline_access");
+
+    const initialize = await mcpRequest(accessToken, "initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "e2e", version: "1.0.0" },
+    });
+    expect(initialize.status).toBe(200);
+    expect(initialize.body.result.serverInfo.name).toBe("maille");
+
+    const tools = await mcpRequest(accessToken, "tools/list");
+    const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
+    expect(toolNames).toEqual(
+      expect.arrayContaining([
+        "get_ledger_overview",
+        "list_movements",
+        "create_movement",
+        "create_activity",
+      ]),
+    );
+
+    const overview = (await callMcpTool(accessToken, "get_ledger_overview", {})).json();
+    expect(overview.accounts.map((account: { id: string }) => account.id)).toContain(
+      user.bankAccountId,
+    );
+
+    const movementId = await createMovement(user, "CB BAKERY", -42.5);
+
+    const unreconciled = (
+      await callMcpTool(accessToken, "list_movements", { status: "incomplete" })
+    ).json();
+    expect(unreconciled.items.map((movement: { id: string }) => movement.id)).toContain(movementId);
+
+    const created = await callMcpTool(accessToken, "create_activity", {
+      name: "Bakery",
+      date: "2026-01-15",
+      amount: 42.5,
+      fromAccount: user.bankAccountId,
+      toAccount: user.expenseAccountId,
+      movement: { id: movementId, amount: -42.5 },
+    });
+    expect(created.isError).toBe(false);
+    const activity = created.json();
+    expect(activity.name).toBe("Bakery");
+
+    const { movements } = await queryMovements(user);
+    const movement = movements.find((m) => m.id === movementId);
+    expect(movement?.status).toBe("completed");
+    expect(movement?.activities.map((link) => link.activity)).toEqual([activity.id]);
+
+    // A movement can also be created over MCP and reconciled in the same call.
+    const createdMovement = await callMcpTool(accessToken, "create_movement", {
+      name: "CB SNACK",
+      date: "2026-01-16",
+      amount: -5.5,
+      account: user.bankAccountId,
+      activity: { id: activity.id, amount: -5.5 },
+    });
+    expect(createdMovement.isError).toBe(false);
+    expect(createdMovement.json().status).toBe("completed");
+    const { movements: afterMovements } = await queryMovements(user);
+    const snack = afterMovements.find((m) => m.name === "CB SNACK");
+    expect(snack?.status).toBe("completed");
+    expect(snack?.activities.map((link) => link.activity)).toEqual([activity.id]);
+
+    // Writes are attributed to the OAuth client in the sync events.
+    const { events } = await queryEvents(user);
+    expect(events.some((event) => event.clientId === `mcp-${client.clientId}`)).toBe(true);
+
+    // Refresh tokens keep the client connected.
+    const refreshed = await fetch(`${baseUrl}/api/auth/oauth2/token`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: client.clientId,
+        resource: MCP_RESOURCE,
+      }),
+    });
+    expect(refreshed.status).toBe(200);
+    const { access_token } = (await refreshed.json()) as { access_token: string };
+    expect((await mcpRequest(access_token, "tools/list")).status).toBe(200);
+  });
+
+  it("only exposes read tools without the write scope", async () => {
+    const user = await createUser();
+    const client = await registerMcpClient();
+    const { accessToken } = await authorizeMcpClient(user, client, "maille:read");
+
+    const tools = await mcpRequest(accessToken, "tools/list");
+    const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
+    expect(toolNames).toContain("list_activities");
+    expect(toolNames).toContain("list_views");
+    expect(toolNames).not.toContain("create_movement");
+    expect(toolNames).not.toContain("create_activity");
+    expect(toolNames).not.toContain("create_account");
+    expect(toolNames).not.toContain("delete_activity");
+    expect(toolNames).not.toContain("add_transaction");
+    expect(toolNames).not.toContain("create_fund");
+    expect(toolNames).not.toContain("create_asset");
+    expect(toolNames).not.toContain("create_investment");
+    expect(toolNames).not.toContain("create_contact");
+    expect(toolNames).not.toContain("share_activity");
+    expect(toolNames).not.toContain("reconcile_movement");
+  });
+
+  it("never exposes another user's ledger", async () => {
+    const owner = await createUser();
+    const intruder = await createUser();
+    const movementId = await createMovement(owner, "PRIVATE", -10);
+
+    const client = await registerMcpClient();
+    const { accessToken } = await authorizeMcpClient(intruder, client, "maille:read maille:write");
+
+    const movements = (await callMcpTool(accessToken, "list_movements", {})).json();
+    expect(movements.total).toBe(0);
+
+    const reconcile = await callMcpTool(accessToken, "reconcile_movement", {
+      movement: movementId,
+      activity: crypto.randomUUID(),
+      amount: -10,
+    });
+    expect(reconcile.isError).toBe(true);
+    expect(reconcile.text).toContain("Movement not found");
   });
 });

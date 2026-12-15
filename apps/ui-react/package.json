@@ -14,6 +14,7 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "^1.7.30",
     "@hookform/resolvers": "5.2.0",
     "@kitlangton/rolling-number": "^0.4.1",
     "@maille/core": "*",
