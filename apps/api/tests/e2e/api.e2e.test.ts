@@ -597,6 +597,17 @@ describe("MCP server", () => {
       expect.objectContaining({ fromFund: fundId, toFund: null, amount: 30 }),
     ]);
 
+    // Read tools echo the fund legs back on the activity's transactions.
+    const listed = (
+      await callMcpTool(accessToken, "list_activities", { search: "Supermarket" })
+    ).json();
+    const listedActivity = listed.items.find(
+      (item: { name: string }) => item.name === "Supermarket",
+    );
+    expect(listedActivity.transactions[0].fundMoves).toEqual([
+      expect.objectContaining({ fromFund: fundId, toFund: null, amount: 30 }),
+    ]);
+
     // Fund legs over the transaction amount are rejected.
     const overAllocated = await callMcpTool(accessToken, "create_activity", {
       name: "Too much",
