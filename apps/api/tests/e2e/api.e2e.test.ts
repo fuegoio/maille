@@ -155,6 +155,54 @@ const createMovement = async (
   return data.createMovement.id;
 };
 
+const CREATE_FUND = /* GraphQL */ `
+  mutation CreateFund($id: String!, $name: String!) {
+    createFund(id: $id, name: $name) {
+      id
+    }
+  }
+`;
+
+const createFund = async (user: TestUser, name: string): Promise<string> => {
+  const data = await gql<{ createFund: { id: string } }>(user.token, CREATE_FUND, {
+    id: crypto.randomUUID(),
+    name,
+  });
+  return data.createFund.id;
+};
+
+const ACTIVITIES_FUND_MOVES_QUERY = /* GraphQL */ `
+  query ActivitiesFundMoves {
+    activities {
+      id
+      transactions {
+        id
+        amount
+        fundMoves {
+          id
+          fromFund
+          toFund
+          amount
+        }
+      }
+    }
+  }
+`;
+
+const queryActivityFundMoves = async (user: TestUser, activityId: string) => {
+  const data = await gql<{
+    activities: {
+      id: string;
+      transactions: {
+        id: string;
+        amount: number;
+        fundMoves: { id: string; fromFund: string | null; toFund: string | null; amount: number }[];
+      }[];
+    }[];
+  }>(user.token, ACTIVITIES_FUND_MOVES_QUERY, {});
+  return data.activities.find((activity) => activity.id === activityId)?.transactions ?? [];
+};
+
 const MOVEMENT_QUERY = /* GraphQL */ `
   query Movement {
     movements {
@@ -531,6 +579,34 @@ describe("MCP server", () => {
     expect(created.isError).toBe(false);
     const activity = created.json();
     expect(activity.name).toBe("Bakery");
+
+    // create_activity can pin the amount to a fund directly.
+    const fundId = await createFund(user, "Groceries");
+    const funded = await callMcpTool(accessToken, "create_activity", {
+      name: "Supermarket",
+      date: "2026-01-17",
+      amount: 30,
+      fromAccount: user.bankAccountId,
+      toAccount: user.expenseAccountId,
+      fundMoves: [{ fromFund: fundId, amount: 30 }],
+    });
+    expect(funded.isError).toBe(false);
+    const fundedTransactions = await queryActivityFundMoves(user, funded.json().id);
+    expect(fundedTransactions).toHaveLength(1);
+    expect(fundedTransactions[0]?.fundMoves).toEqual([
+      expect.objectContaining({ fromFund: fundId, toFund: null, amount: 30 }),
+    ]);
+
+    // Fund legs over the transaction amount are rejected.
+    const overAllocated = await callMcpTool(accessToken, "create_activity", {
+      name: "Too much",
+      date: "2026-01-18",
+      amount: 10,
+      fromAccount: user.bankAccountId,
+      toAccount: user.expenseAccountId,
+      fundMoves: [{ fromFund: fundId, amount: 20 }],
+    });
+    expect(overAllocated.isError).toBe(true);
 
     const { movements } = await queryMovements(user);
     const movement = movements.find((m) => m.id === movementId);
