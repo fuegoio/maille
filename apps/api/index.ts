@@ -5,7 +5,6 @@ import { db } from "@/database";
 import { logger } from "@/logger";
 import { startServer } from "@/server";
 import { schema } from "@/api";
-import { startWorkflows } from "@/workflows/queue";
 
 logger.info("Maille API Server");
 
@@ -18,4 +17,3 @@ writeFileSync("./schema.graphql", printSchema(lexicographicSortSchema(schema)));
 logger.info("GraphQL schema compiled successfully");
 
 startServer();
-startWorkflows();

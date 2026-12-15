@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DeviceRouteImport } from './routes/device'
-import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects/index'
@@ -50,11 +49,6 @@ const LoginRoute = LoginRouteImport.update({
 const DeviceRoute = DeviceRouteImport.update({
   id: '/device',
   path: '/device',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConsentRoute = ConsentRouteImport.update({
-  id: '/consent',
-  path: '/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -190,7 +184,6 @@ const AuthenticatedCategoriesIdSubcategoriesSubcategoryIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
-  '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
@@ -217,7 +210,6 @@ export interface FileRoutesByFullPath {
   '/categories/$id/subcategories/$subcategoryId': typeof AuthenticatedCategoriesIdSubcategoriesSubcategoryIdRoute
 }
 export interface FileRoutesByTo {
-  '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
@@ -247,7 +239,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
@@ -278,7 +269,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/consent'
     | '/device'
     | '/login'
     | '/signup'
@@ -305,7 +295,6 @@ export interface FileRouteTypes {
     | '/categories/$id/subcategories/$subcategoryId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/consent'
     | '/device'
     | '/login'
     | '/signup'
@@ -334,7 +323,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
-    | '/consent'
     | '/device'
     | '/login'
     | '/signup'
@@ -364,7 +352,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  ConsentRoute: typeof ConsentRoute
   DeviceRoute: typeof DeviceRoute
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
@@ -391,13 +378,6 @@ declare module '@tanstack/react-router' {
       path: '/device'
       fullPath: '/device'
       preLoaderRoute: typeof DeviceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/consent': {
-      id: '/consent'
-      path: '/consent'
-      fullPath: '/consent'
-      preLoaderRoute: typeof ConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -622,7 +602,6 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  ConsentRoute: ConsentRoute,
   DeviceRoute: DeviceRoute,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,

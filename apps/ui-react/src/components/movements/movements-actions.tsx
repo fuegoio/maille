@@ -1,18 +1,10 @@
 import type { Movement } from "@maille/core/movements";
 
-import {
-  Calendar,
-  DollarSign,
-  Sparkles,
-  Tag,
-  TextCursor,
-  Trash2,
-} from "lucide-react";
+import { Calendar, DollarSign, Tag, TextCursor, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import type { EntityAction } from "@/components/shared/entity-actions";
 
-import { useTriggerWorkflow } from "@/hooks/use-trigger-workflow";
 import { getGraphQLDate } from "@/lib/date";
 import {
   movementUpdateHistoryEvent,
@@ -27,7 +19,6 @@ import { ACCOUNT_TYPES_COLOR, useAccounts } from "@/stores/accounts";
 import { useActivities } from "@/stores/activities";
 import { useMovements } from "@/stores/movements";
 import { useSync } from "@/stores/sync";
-import { useWorkflows } from "@/stores/workflows";
 
 export function useMovementsEntityActions(
   selectedMovementIds: string[],
@@ -36,11 +27,6 @@ export function useMovementsEntityActions(
   const mutate = useSync((state) => state.mutate);
   const movements = useMovements((state) => state.movements);
   const accounts = useAccounts((state) => state.accounts);
-  const triggerWorkflow = useTriggerWorkflow();
-  const triggeringMovementIds = useWorkflows(
-    (state) => state.triggeringMovementIds,
-  );
-
   const selectedMovementsData = React.useMemo(() => {
     return selectedMovementIds
       .map((id) => movements.find((m) => m.id === id))
@@ -124,39 +110,12 @@ export function useMovementsEntityActions(
     });
   }, [selectedMovementIds, movements, mutate]);
 
-  const isTriggering = selectedMovementsData.some((m) =>
-    triggeringMovementIds.includes(m.id),
-  );
-  const isReconciled = selectedMovementsData.every(
-    (m) => m.status === "completed",
-  );
-
   return React.useMemo(() => {
     const clearAndComplete = () => {
       onClearSelection?.();
     };
 
     return [
-      {
-        value: "create-activity",
-        label: isReconciled
-          ? "Already reconciled"
-          : isTriggering
-            ? "Starting..."
-            : "Create activity (workflow)",
-        icon: <Sparkles />,
-        type: "input" as const,
-        placeholder:
-          'Optional hint for the assistant (e.g. "this is rent")... — empty to run without',
-        shortcut: "W",
-        disabled: isTriggering || isReconciled,
-        action: (value?: string) => {
-          selectedMovementIds.forEach((movementId) => {
-            triggerWorkflow(movementId, value, { openOnStart: false });
-          });
-          clearAndComplete();
-        },
-      },
       {
         value: "name",
         label: "Set new name",
@@ -256,10 +215,6 @@ export function useMovementsEntityActions(
     accounts,
     updateMovements,
     deleteMovements,
-    triggerWorkflow,
-    isTriggering,
-    isReconciled,
-    selectedMovementIds,
     onClearSelection,
   ]);
 }

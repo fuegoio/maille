@@ -9,7 +9,6 @@ import type { InvestmentMutation } from "./investments";
 import type { MovementMutation } from "./movements";
 import type { ProjectMutation } from "./projects";
 import type { ViewMutation } from "./views";
-import type { WorkflowMutation } from "./workflows";
 
 export type Mutation =
   | ActivityMutation
@@ -22,5 +21,4 @@ export type Mutation =
   | InvestmentMutation
   | ContactMutation
   | FundMutation
-  | WorkflowMutation
   | ViewMutation;

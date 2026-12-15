@@ -31,7 +31,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { WorkflowSection } from "@/components/workflows/workflow-section";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { getGraphQLDate } from "@/lib/date";
 import {
@@ -592,8 +591,6 @@ export function MovementPage({ movementId }: MovementPageProps) {
                 )}
               </div>
             </div>
-
-            <WorkflowSection movementId={movementId} />
 
             {movement.history.length > 0 && (
               <div className="border-t px-4 py-6 sm:px-8">

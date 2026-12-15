@@ -175,17 +175,6 @@ type Event {
   user: String!
 }
 
-type ExtractedMovement {
-  amount: Float!
-  date: Date!
-  name: String!
-}
-
-type ExtractionResult {
-  dropped: Int!
-  movements: [ExtractedMovement!]!
-}
-
 type Fund {
   color: String!
   endDate: Date
@@ -264,9 +253,6 @@ type Movement {
   id: String!
   name: String!
   status: String!
-
-  """The unique workflow attached to this movement, if any."""
-  workflow: MovementWorkflow
 }
 
 type MovementActivity {
@@ -275,28 +261,11 @@ type MovementActivity {
   id: String!
 }
 
-type MovementWorkflow {
-  attempts: Int!
-  createdAt: Float!
-  error: String
-  id: String!
-  messages: [WorkflowMessage!]!
-  movement: String!
-  result: String
-  status: String!
-  trigger: String!
-  updatedAt: Float!
-}
-
 type Mutation {
   addAssetValuation(asset: String!, date: Date!, id: String!, value: Float!): AssetValuation!
   addInvestmentPrice(date: Date!, id: String!, investment: String!, price: Float!): InvestmentPrice!
   addTransaction(activityId: String!, amount: Float!, fromAccount: String!, fromAsset: String, fromCounterparty: String, fromInvestment: String, fromQuantity: Float, fundMoves: [FundMoveInput!], id: String!, toAccount: String!, toAsset: String, toCounterparty: String, toInvestment: String, toQuantity: Float): Transaction!
 
-  """
-  Answers the workflow's pending question and resumes the run. On a workflow whose movement is already reconciled, the answer is a follow-up question answered by a read-only conversation turn.
-  """
-  answerWorkflow(content: String!, id: String!, optionId: String): MovementWorkflow!
   createAccount(id: String!, movements: Boolean, name: String!, startingBalance: Float, startingCashBalance: Float, type: String!): Account!
   createActivity(category: String, date: Date!, description: String, id: String!, movement: ActivityMovementInput, name: String!, project: String, subcategory: String, transactions: [TransactionInput!]): Activity!
   createActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
@@ -329,18 +298,10 @@ type Mutation {
   deleteTransaction(activityId: String!, id: String!): DeleteTransactionResponse!
   deleteView(id: String!): Boolean!
 
-  """
-  Extracts a structured list of movements from pasted text or HTML using AI. No state is written.
-  """
-  extractMovements(text: String!): ExtractionResult!
   setFundAllocations(allocations: [FundAllocationInput!]!, fund: String!): [FundAllocation!]!
   shareAccount(id: String!, userId: String!): Account!
   shareActivity(id: String!, userId: String!): [ActivitySharing!]!
 
-  """
-  Runs (or re-runs) the movement's unique workflow. Creates it if missing, resets failed/cancelled workflows, no-op otherwise. The optional message is recorded as the run's initial user guidance.
-  """
-  triggerWorkflow(message: String, movementId: String!): MovementWorkflow!
   updateAccount(id: String!, movements: Boolean, name: String, startingBalance: Float, startingCashBalance: Float): Account!
   updateActivity(category: String, date: Date, description: String, id: String!, name: String, project: String, subcategory: String): Activity!
   updateActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
@@ -385,7 +346,6 @@ type Query {
   movements: [Movement!]!
   projects: [Project!]!
   views: [View!]!
-  workflows(statuses: [String!]): [MovementWorkflow!]!
 }
 
 type Subscription {
@@ -432,18 +392,4 @@ type View {
   name: String!
   resource: String!
   scope: String!
-}
-
-type WorkflowMessage {
-  content: String!
-  createdAt: Float!
-  id: String!
-  optionId: String
-  options: [WorkflowMessageOption!]
-  role: String!
-}
-
-type WorkflowMessageOption {
-  id: String!
-  label: String!
 }

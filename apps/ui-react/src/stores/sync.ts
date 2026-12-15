@@ -25,7 +25,6 @@ import { useInvestments } from "./investments";
 import { useMovements } from "./movements";
 import { useProjects } from "./projects";
 import { storage } from "./storage";
-import { useWorkflows } from "./workflows";
 
 interface SyncState {
   lastEventTimestamp: number;
@@ -84,7 +83,6 @@ export const useSync = create<SyncState>()(
             useInvestments.getState().handleEvent(event);
             useContacts.getState().handleEvent(event);
             useCustomViews.getState().handleEvent(event);
-            useWorkflows.getState().handleEvent(event);
           });
 
         void get().dequeueMutations();
@@ -157,10 +155,6 @@ export const useSync = create<SyncState>()(
             ...mutation,
             result,
           } as Mutation);
-          useWorkflows.getState().handleMutationSuccess({
-            ...mutation,
-            result,
-          } as Mutation);
 
           set({
             mutationsInProcessing: false,
@@ -200,7 +194,6 @@ export const useSync = create<SyncState>()(
           useInvestments.getState().handleMutationError(mutation);
           useContacts.getState().handleMutationError(mutation);
           useCustomViews.getState().handleMutationError(mutation);
-          useWorkflows.getState().handleMutationError(mutation);
           await get().dequeueMutations();
         }
       },
@@ -243,7 +236,6 @@ export const useSync = create<SyncState>()(
             useInvestments.getState().handleEvent(event);
             useContacts.getState().handleEvent(event);
             useCustomViews.getState().handleEvent(event);
-            useWorkflows.getState().handleEvent(event);
           });
       },
 
@@ -302,7 +294,6 @@ export const useSync = create<SyncState>()(
           useCounterparties.getState().handleEvent(event);
           useInvestments.getState().handleEvent(event);
           useContacts.getState().handleEvent(event);
-          useWorkflows.getState().handleEvent(event);
         }
 
         console.log("Finished subscription");

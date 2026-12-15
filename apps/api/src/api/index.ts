@@ -25,8 +25,6 @@ import { registerContactsQueries } from "./contacts/queries";
 import { registerContactsMutations } from "./contacts/mutations";
 import { registerViewsQueries } from "./views/queries";
 import { registerViewsMutations } from "./views/mutations";
-import { registerWorkflowsQueries } from "./workflows/queries";
-import { registerWorkflowsMutations } from "./workflows/mutations";
 
 builder.queryType({});
 registerActivitiesQueries();
@@ -40,7 +38,6 @@ registerCounterpartiesQueries();
 registerInvestmentsQueries();
 registerContactsQueries();
 registerViewsQueries();
-registerWorkflowsQueries();
 
 builder.mutationType({});
 registerActivitiesMutations();
@@ -54,7 +51,6 @@ registerCounterpartiesMutations();
 registerInvestmentsMutations();
 registerContactsMutations();
 registerViewsMutations();
-registerWorkflowsMutations();
 
 export const schema = builder.toSchema();
 

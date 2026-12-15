@@ -12,9 +12,7 @@ import { ledgerRowClassName } from "@/components/shared/ledger-table";
 import { rowOutlineClasses } from "@/components/shared/row-outline";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { WORKFLOW_STATUS_CONFIG } from "@/components/workflows/workflow-status";
 import { cn } from "@/lib/utils";
-import { useWorkflows } from "@/stores/workflows";
 
 import { MOVEMENT_VIEW_FIELDS } from "./movement-view";
 
@@ -39,10 +37,6 @@ export function MovementLine({
   showCheckbox = true,
   onCheckedChange,
 }: MovementLineProps) {
-  const workflow = useWorkflows((state) =>
-    state.getWorkflowByMovement(movement.id),
-  );
-
   const router = useRouter();
 
   return (
@@ -106,16 +100,6 @@ export function MovementLine({
       </div>
 
       <div className="flex-1" />
-
-      {(workflow?.status === "running" || workflow?.status === "pending") && (
-        <span
-          className={cn(
-            "size-1.5 shrink-0 rounded-full sm:mr-1",
-            WORKFLOW_STATUS_CONFIG[workflow.status].dotClass,
-            workflow.status === "running" && "animate-pulse",
-          )}
-        />
-      )}
 
       {fields.includes("amount") && (
         <AmountPairsValue

@@ -2,14 +2,7 @@ import type { Movement } from "@maille/core/movements";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { parse, format, isSameDay } from "date-fns";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Loader2,
-  Sparkles,
-  Upload,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Upload } from "lucide-react";
 import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import z from "zod";
@@ -52,8 +45,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { UploadDropZone } from "@/components/upload-drop-zone";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import {
@@ -62,7 +53,6 @@ import {
   type DelimiterOption,
 } from "@/lib/csv";
 import { getGraphQLDate } from "@/lib/date";
-import { extractMovementsFromText } from "@/lib/extract-movements";
 import { movementCreateHistoryEvent } from "@/lib/history-events";
 import { cn } from "@/lib/utils";
 import { createMovementMutation } from "@/mutations/movements";
@@ -71,7 +61,6 @@ import { useSync } from "@/stores/sync";
 
 import { Separator } from "../ui/separator";
 
-type ImportMode = "csv" | "paste";
 type EditableField = "name" | "date" | "amount";
 
 const formSchema = z.object({
@@ -108,7 +97,6 @@ export function ImportMovementsButton({
   onImported,
 }: ImportMovementsButtonProps) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [mode, setMode] = React.useState<ImportMode>("csv");
   const [step, setStep] = React.useState(0);
   const [rawText, setRawText] = React.useState("");
   const [delimiter, setDelimiter] = React.useState<DelimiterOption>("auto");
@@ -118,17 +106,6 @@ export function ImportMovementsButton({
   const [importMovementIds, setImportMovementIds] = React.useState<string[]>(
     [],
   );
-  const [pastedText, setPastedText] = React.useState("");
-  const [pasteAccount, setPasteAccount] = React.useState("");
-  const [pasteRatio, setPasteRatio] = React.useState(100);
-  const [extracting, setExtracting] = React.useState(false);
-  const [extractionError, setExtractionError] = React.useState<string | null>(
-    null,
-  );
-  const [extractionNotice, setExtractionNotice] = React.useState<string | null>(
-    null,
-  );
-  const [droppedCount, setDroppedCount] = React.useState(0);
   const [previewAccount, setPreviewAccount] = React.useState("");
   const [editing, setEditing] = React.useState<{
     index: number;
@@ -254,66 +231,7 @@ export function ImportMovementsButton({
   const goToPreview = (data: FormValues) => {
     setPreviewRows(buildPreviewRows(data));
     setPreviewAccount(data.account);
-    setDroppedCount(0);
     setStep(2);
-  };
-
-  const handleExtract = async () => {
-    if (pastedText.trim().length === 0) {
-      setExtractionNotice(null);
-      setExtractionError("Paste a statement, an email or an HTML page first.");
-      return;
-    }
-    if (!pasteAccount) {
-      setExtractionNotice(null);
-      setExtractionError("Select the account the movements belong to.");
-      return;
-    }
-
-    setExtracting(true);
-    setExtractionError(null);
-    setExtractionNotice(null);
-    try {
-      const result = await extractMovementsFromText(pastedText);
-      if (result.movements.length === 0) {
-        setExtractionNotice("No movements found in this text.");
-        return;
-      }
-
-      const rows: PreviewRow[] = result.movements.map((movement, index) => {
-        const date = parse(movement.date, "yyyy-MM-dd", new Date());
-        const amount = movement.amount * (pasteRatio / 100);
-        const dup = checkDuplicate(
-          pasteAccount,
-          movement.name,
-          date,
-          amount,
-          movements,
-        );
-        return {
-          index,
-          name: movement.name,
-          date,
-          amount,
-          isDuplicate: dup,
-          skip: dup,
-          edited: false,
-        };
-      });
-
-      setPreviewRows(rows);
-      setPreviewAccount(pasteAccount);
-      setDroppedCount(result.dropped);
-      setStep(2);
-    } catch (error) {
-      setExtractionError(
-        error instanceof Error
-          ? error.message
-          : "The extraction failed. Try again.",
-      );
-    } finally {
-      setExtracting(false);
-    }
   };
 
   const toggleRow = (index: number) => {
@@ -443,7 +361,6 @@ export function ImportMovementsButton({
 
   const resetDialog = () => {
     setDialogOpen(false);
-    setMode("csv");
     setStep(0);
     setRawText("");
     setDelimiter("auto");
@@ -451,13 +368,6 @@ export function ImportMovementsButton({
     setPreviewRows([]);
     setImporting(false);
     setImportMovementIds([]);
-    setPastedText("");
-    setPasteAccount("");
-    setPasteRatio(100);
-    setExtracting(false);
-    setExtractionError(null);
-    setExtractionNotice(null);
-    setDroppedCount(0);
     setPreviewAccount("");
     setEditing(null);
     reset({
@@ -471,20 +381,11 @@ export function ImportMovementsButton({
     });
   };
 
-  const stepLabels =
-    mode === "csv"
-      ? ["Upload", "Map fields", "Preview & import"]
-      : ["Paste", "Preview & import"];
-  const stepLabelIndex = mode === "csv" ? step : step === 2 ? 1 : 0;
+  const stepLabels = ["Upload", "Map fields", "Preview & import"];
+  const stepLabelIndex = step;
 
   const goBackFromPreview = () => {
-    if (mode === "csv") {
-      setStep(1);
-    } else {
-      setPreviewRows([]);
-      setEditing(null);
-      setStep(0);
-    }
+    setStep(1);
   };
 
   const editorKeyDown = (
@@ -552,109 +453,9 @@ export function ImportMovementsButton({
           </div>
 
           {step === 0 ? (
-            <Tabs
-              value={mode}
-              onValueChange={(value) => {
-                setMode(value as ImportMode);
-                setExtractionError(null);
-                setExtractionNotice(null);
-              }}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              <TabsList className="shrink-0 self-start">
-                <TabsTrigger value="csv">CSV file</TabsTrigger>
-                <TabsTrigger value="paste">Paste text</TabsTrigger>
-              </TabsList>
-
-              <TabsContent
-                value="csv"
-                className="mt-0 min-h-0 flex-1 overflow-y-auto pt-3 pb-4"
-              >
-                <UploadDropZone onFile={handleInputFile} />
-              </TabsContent>
-
-              <TabsContent
-                value="paste"
-                className="mt-0 flex min-h-0 flex-1 flex-col pt-3"
-              >
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <Textarea
-                    value={pastedText}
-                    onChange={(event) => {
-                      setPastedText(event.target.value);
-                      setExtractionError(null);
-                      setExtractionNotice(null);
-                    }}
-                    placeholder="Paste a bank statement, an email, a receipt, or an HTML page — the AI extracts every movement it contains."
-                    className="min-h-44 flex-1 resize-none font-mono text-xs"
-                    disabled={extracting}
-                  />
-                  {extractionError && (
-                    <p className="pt-2 text-sm text-destructive">
-                      {extractionError}
-                    </p>
-                  )}
-                  {extractionNotice && (
-                    <p className="pt-2 text-sm text-muted-foreground">
-                      {extractionNotice}
-                    </p>
-                  )}
-
-                  <div className="flex items-start gap-4 pt-4 pb-4">
-                    <Field className="min-w-0 flex-1">
-                      <FieldLabel htmlFor="paste-account">Account</FieldLabel>
-                      <AccountSelect
-                        id="paste-account"
-                        value={pasteAccount}
-                        onChange={(value) => setPasteAccount(value ?? "")}
-                        movementsOnly
-                      />
-                    </Field>
-
-                    <Field className="w-32 shrink-0">
-                      <FieldLabel htmlFor="paste-ratio">Ratio</FieldLabel>
-                      <InputGroup>
-                        <InputGroupInput
-                          id="paste-ratio"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={pasteRatio}
-                          onChange={(event) =>
-                            setPasteRatio(parseFloat(event.target.value) || 0)
-                          }
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>%</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                      <FieldDescription>
-                        Use 50 for a shared account (50%).
-                      </FieldDescription>
-                    </Field>
-                  </div>
-                </div>
-
-                <DialogFooter className="shrink-0 border-t pt-4">
-                  <Button variant="outline" type="button" onClick={resetDialog}>
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    className="ml-2"
-                    onClick={handleExtract}
-                    disabled={extracting}
-                  >
-                    {extracting ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Sparkles />
-                    )}
-                    {extracting ? "Extracting..." : "Extract movements"}
-                  </Button>
-                </DialogFooter>
-              </TabsContent>
-            </Tabs>
+            <div className="min-h-0 flex-1 overflow-y-auto pt-3 pb-4">
+              <UploadDropZone onFile={handleInputFile} />
+            </div>
           ) : step === 1 ? (
             <form
               onSubmit={handleSubmit(goToPreview)}
@@ -854,11 +655,6 @@ export function ImportMovementsButton({
                   <span className="text-muted-foreground">
                     · {duplicateCount} duplicate{duplicateCount > 1 ? "s" : ""}{" "}
                     detected
-                  </span>
-                )}
-                {droppedCount > 0 && (
-                  <span className="text-muted-foreground">
-                    · {droppedCount} could not be read
                   </span>
                 )}
                 <span className="ml-auto text-xs text-muted-foreground">
