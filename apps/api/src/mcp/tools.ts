@@ -170,6 +170,79 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   }
 
   server.registerTool(
+    "create_movement",
+    {
+      title: "Create a bank movement",
+      description:
+        "Records a bank movement (a line from the bank statement) on an account, with its sign: " +
+        "negative for money out, positive for money in. Optionally reconciles it with an " +
+        "existing activity in the same call. When recording something the bank has already " +
+        "reported, create the movement first (or together with the activity via `create_activity`) " +
+        "— an activity with no linked movement stays incomplete.",
+      inputSchema: z.object({
+        id: NewId,
+        name: z.string().min(1),
+        date: IsoDate,
+        amount: z.number().describe("Movement amount with its sign: negative for money out."),
+        account: Id.describe("Account the movement belongs to (a movements-enabled account)."),
+        activity: z
+          .object({
+            id: Id.describe("Activity to reconcile with the new movement."),
+            amount: z
+              .number()
+              .describe("Part of the movement attributed to this activity, with its sign."),
+          })
+          .optional(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async (args) => {
+      const { createMovement } = await gql<{
+        createMovement: {
+          id: string;
+          amount: number;
+          activities: { id: string; activity: string; amount: number }[];
+        };
+      }>(
+        `mutation CreateMovement($id: String!, $name: String!, $date: Date!, $amount: Float!, $account: String!) {
+          createMovement(id: $id, name: $name, date: $date, amount: $amount, account: $account) { ${MOVEMENT} }
+        }`,
+        {
+          id: args.id ?? crypto.randomUUID(),
+          name: args.name,
+          date: args.date,
+          amount: args.amount,
+          account: args.account,
+        },
+      );
+      const activities = [...(createMovement.activities ?? [])];
+      if (args.activity) {
+        const { createMovementActivity } = await gql<{
+          createMovementActivity: { id: string; activity: string; amount: number };
+        }>(
+          `mutation Reconcile($id: String!, $movementId: String!, $activityId: String!, $amount: Float!) {
+            createMovementActivity(id: $id, movementId: $movementId, activityId: $activityId, amount: $amount) {
+              id activity amount
+            }
+          }`,
+          {
+            id: crypto.randomUUID(),
+            movementId: createMovement.id,
+            activityId: args.activity.id,
+            amount: args.activity.amount,
+          },
+        );
+        activities.push(createMovementActivity);
+      }
+      const status =
+        activities.reduce((sum, link) => sum + link.amount, 0) === createMovement.amount
+          ? ("completed" as const)
+          : ("incomplete" as const);
+      return text({ ...createMovement, activities, status });
+    },
+  );
+
+  server.registerTool(
     "create_activity",
     {
       title: "Create an activity",
@@ -177,7 +250,9 @@ export function registerTools(server: McpServer, caller: McpCaller) {
         "Records an activity with one double-entry transaction moving `amount` (always positive) " +
         "from `fromAccount` to `toAccount`. For an expense paid from a bank account: from the " +
         "bank account to an expense account. For income: from a revenue account to the bank " +
-        "account. Optionally reconciles a movement with it in the same call.",
+        "account. Optionally reconciles a movement with it in the same call. If the bank " +
+        "movement does not exist yet, create it with `create_movement` first — an activity " +
+        "without a linked movement stays incomplete.",
       inputSchema: z.object({
         id: NewId,
         name: z.string().min(1),

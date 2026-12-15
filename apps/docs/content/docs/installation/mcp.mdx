@@ -60,11 +60,11 @@ In ChatGPT, open **Plugins → Add custom MCP server**, paste
 The consent page lists what the assistant asks for. You can untick the optional
 ones:
 
-| Permission       | Scope            | Allows                                                        |
-| ---------------- | ---------------- | ------------------------------------------------------------- |
-| Read your ledger | `maille:read`    | Accounts, activities, movements, funds, projects, assets      |
-| Edit your ledger | `maille:write`   | Create and update activities, reconcile movements             |
-| Stay connected   | `offline_access` | Refresh tokens, so you don't have to sign in again every hour |
+| Permission       | Scope            | Allows                                                          |
+| ---------------- | ---------------- | --------------------------------------------------------------- |
+| Read your ledger | `maille:read`    | Accounts, activities, movements, funds, projects, assets        |
+| Edit your ledger | `maille:write`   | Create and update activities and movements, reconcile movements |
+| Stay connected   | `offline_access` | Refresh tokens, so you don't have to sign in again every hour   |
 
 ## Tools
 
@@ -74,6 +74,7 @@ ones:
 | `list_movements`              | `maille:read`  | Movements, filtered by status, account, text, dates     |
 | `list_activities`             | `maille:read`  | Activities, filtered by status, category, project, text |
 | `list_assets_and_investments` | `maille:read`  | Assets, valuations, investments, prices                 |
+| `create_movement`             | `maille:write` | Bank movement, optionally reconciled with an activity   |
 | `create_activity`             | `maille:write` | Activity with one transaction, optionally reconciled    |
 | `update_activity`             | `maille:write` | Name, description, date, category, project              |
 | `reconcile_movement`          | `maille:write` | Link a movement to an activity                          |
