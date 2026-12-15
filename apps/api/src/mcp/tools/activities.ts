@@ -63,6 +63,17 @@ export function registerActivitiesReadTools(server: McpServer, gql: Gql) {
   );
 }
 
+const FundMoveLeg = z.object({
+  id: NewId,
+  fromFund: Id.optional().describe("Fund the money leaves (expense, investment purchase)."),
+  toFund: Id.optional().describe("Fund the money enters (revenue, refund, sale of investment)."),
+  amount: z.number().positive().describe("Amount allocated to this leg, always positive."),
+  note: z.string().optional(),
+});
+
+const withLegIds = (legs: z.infer<typeof FundMoveLeg>[] | undefined) =>
+  legs?.map((leg) => ({ ...leg, id: leg.id ?? crypto.randomUUID() }));
+
 const TransactionLegs = z.object({
   amount: z.number().positive().describe("Transaction amount, always positive."),
   fromAccount: Id,
@@ -75,6 +86,13 @@ const TransactionLegs = z.object({
   toInvestment: Id.optional(),
   fromQuantity: z.number().optional(),
   toQuantity: z.number().optional(),
+  fundMoves: z
+    .array(FundMoveLeg)
+    .optional()
+    .describe(
+      "Fund legs pinning parts of the amount to funds. The unallocated remainder stays untracked; " +
+        "the legs' amounts together must not exceed the transaction amount.",
+    ),
 });
 
 export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
@@ -86,9 +104,10 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
         "Records an activity with one double-entry transaction moving `amount` (always positive) " +
         "from `fromAccount` to `toAccount`. For an expense paid from a bank account: from the " +
         "bank account to an expense account. For income: from a revenue account to the bank " +
-        "account. Optionally reconciles a movement with it in the same call. If the bank " +
-        "movement does not exist yet, create it with `create_movement` first — an activity " +
-        "without a linked movement stays incomplete.",
+        "account. `fundMoves` optionally pins parts of the amount to funds (e.g. fromFund for an " +
+        "expense); the unallocated remainder stays untracked. Optionally reconciles a movement " +
+        "with it in the same call. If the bank movement does not exist yet, create it with " +
+        "`create_movement` first — an activity without a linked movement stays incomplete.",
       inputSchema: z.object({
         id: NewId,
         name: z.string().min(1),
@@ -97,6 +116,13 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
         amount: z.number().positive(),
         fromAccount: Id,
         toAccount: Id,
+        fundMoves: z
+          .array(FundMoveLeg)
+          .optional()
+          .describe(
+            "Fund legs for the activity's transaction, e.g. [{ fromFund: '<fund-id>', amount }] " +
+              "to draw the expense from a fund. Legs must not exceed the amount in total.",
+          ),
         category: Id.optional(),
         subcategory: Id.optional(),
         project: Id.optional(),
@@ -134,6 +160,7 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
               amount: args.amount,
               fromAccount: args.fromAccount,
               toAccount: args.toAccount,
+              fundMoves: withLegIds(args.fundMoves),
             },
           ],
           movement: args.movement
@@ -216,7 +243,11 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
             fromInvestment: $fromInvestment, toInvestment: $toInvestment,
             fromQuantity: $fromQuantity, toQuantity: $toQuantity, fundMoves: $fundMoves) { ${TRANSACTION} }
         }`,
-        { ...args, id: args.id ?? crypto.randomUUID() },
+        {
+          ...args,
+          id: args.id ?? crypto.randomUUID(),
+          fundMoves: withLegIds(args.fundMoves),
+        },
       );
       return text(addTransaction);
     },
@@ -245,7 +276,7 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
             fromInvestment: $fromInvestment, toInvestment: $toInvestment,
             fromQuantity: $fromQuantity, toQuantity: $toQuantity, fundMoves: $fundMoves) { ${TRANSACTION} }
         }`,
-        args,
+        { ...args, fundMoves: withLegIds(args.fundMoves) },
       );
       return text(updateTransaction);
     },

@@ -76,8 +76,8 @@ ones:
 | `list_assets_and_investments`                                                          | `maille:read`  | Assets, valuations, depreciations, investments, prices                                          |
 | `list_views`                                                                           | `maille:read`  | Saved views                                                                                     |
 | `create_movement` / `update_movement` / `delete_movement`                              | `maille:write` | Bank movements; `create_movement` optionally reconciles with an activity                        |
-| `create_activity` / `update_activity` / `delete_activity`                              | `maille:write` | Activities; `create_activity` optionally reconciles a movement                                  |
-| `add_transaction` / `update_transaction` / `delete_transaction`                        | `maille:write` | Transaction legs of an activity                                                                 |
+| `create_activity` / `update_activity` / `delete_activity`                              | `maille:write` | Activities; `create_activity` optionally assigns funds and reconciles a movement                |
+| `add_transaction` / `update_transaction` / `delete_transaction`                        | `maille:write` | Transaction legs of an activity, optionally with fund legs                                      |
 | `reconcile_movement` / `update_movement_activity` / `unreconcile_movement`             | `maille:write` | Movement-activity links                                                                         |
 | `create_account` / `update_account` / `delete_account`                                 | `maille:write` | Accounts                                                                                        |
 | `create_activity_category` / `update_...` / `delete_...` (and subcategories)           | `maille:write` | Activity categories and subcategories                                                           |

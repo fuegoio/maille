@@ -39,7 +39,8 @@ export const byDateDesc = (a: { date: string }, b: { date: string }) =>
 export const ACCOUNT = `id name type movements default startingBalance startingCashBalance
   sharing { sharedWith role proportion }`;
 export const MOVEMENT = `id date name amount account status activities { id activity amount }`;
-export const TRANSACTION = `id amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity`;
+export const TRANSACTION = `id amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity
+  fundMoves { id fromFund toFund amount note }`;
 export const ACTIVITY = `id name description date status amount category subcategory project types
   transactions { ${TRANSACTION} }
   movements { id movement amount }`;
