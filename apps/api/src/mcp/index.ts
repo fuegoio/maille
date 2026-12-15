@@ -6,7 +6,7 @@ import { auth, mcpConfig, MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "@/auth";
 import { db } from "@/database";
 import { user } from "@/tables";
 import type { McpCaller } from "./graphql";
-import { registerTools } from "./tools";
+import { registerTools } from "./tools/index";
 
 const INSTRUCTIONS =
   "Maille is a double-entry personal ledger. Movements are lines from bank statements; " +

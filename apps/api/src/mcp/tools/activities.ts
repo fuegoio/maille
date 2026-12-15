@@ -1,105 +1,20 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { MCP_WRITE_SCOPE } from "@/auth";
-import { type McpCaller, runGraphQL } from "./graphql";
+import {
+  ACTIVITY,
+  byDateDesc,
+  type Gql,
+  Id,
+  inRange,
+  IsoDate,
+  matches,
+  NewId,
+  page,
+  text,
+  TRANSACTION,
+} from "./shared";
 
-/**
- * Curated MCP tools over the Maille GraphQL API. Each tool runs one GraphQL
- * operation as the authenticated user, so ownership checks, history and sync
- * events are the same as for the web UI and the CLI.
- */
-
-const Id = z.string().describe("Entity ID (UUID) or a unique prefix of at least 8 characters.");
-const NewId = z
-  .uuid()
-  .optional()
-  .describe("Optional UUID for the new entity. Generated when omitted.");
-const IsoDate = z.iso.date().describe("Date as YYYY-MM-DD.");
-
-const ACCOUNT = `id name type movements default startingBalance startingCashBalance`;
-const MOVEMENT = `id date name amount account status activities { id activity amount }`;
-const TRANSACTION = `id amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity`;
-const ACTIVITY = `id name description date status amount category subcategory project types
-  transactions { ${TRANSACTION} }
-  movements { id movement amount }`;
-
-const text = (value: unknown) => ({
-  content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
-});
-
-const inRange = (date: string, from?: string, to?: string) =>
-  (!from || date.slice(0, 10) >= from) && (!to || date.slice(0, 10) <= to);
-
-const matches = (value: string | null | undefined, search?: string) =>
-  !search || (value ?? "").toLowerCase().includes(search.toLowerCase());
-
-const page = <T>(items: T[], limit: number) => ({
-  total: items.length,
-  returned: Math.min(items.length, limit),
-  items: items.slice(0, limit),
-});
-
-const byDateDesc = (a: { date: string }, b: { date: string }) => b.date.localeCompare(a.date);
-
-export function registerTools(server: McpServer, caller: McpCaller) {
-  const gql = <T>(query: string, variables?: Record<string, unknown>) =>
-    runGraphQL<T>(caller, query, variables);
-
-  server.registerTool(
-    "get_ledger_overview",
-    {
-      title: "Ledger overview",
-      description:
-        "Returns the user's accounts, activity categories and subcategories, projects and funds. " +
-        "Call this first to resolve the IDs needed by the other tools.",
-      annotations: { readOnlyHint: true },
-    },
-    async () =>
-      text(
-        await gql(`{
-          accounts { ${ACCOUNT} }
-          activityCategories { id name emoji }
-          activitySubcategories { id name emoji category }
-          projects { id name emoji startDate endDate }
-          funds { id name parentFund startDate endDate }
-        }`),
-      ),
-  );
-
-  server.registerTool(
-    "list_movements",
-    {
-      title: "List bank movements",
-      description:
-        "Lists bank movements (what the bank statement says), newest first. A movement is " +
-        "'completed' when activities fully reconcile its amount, 'incomplete' otherwise.",
-      inputSchema: z.object({
-        status: z.enum(["incomplete", "completed"]).optional(),
-        account: z.string().optional().describe("Only movements of this account ID."),
-        search: z.string().optional().describe("Case-insensitive match on the movement name."),
-        from: IsoDate.optional(),
-        to: IsoDate.optional(),
-        limit: z.number().int().min(1).max(500).default(50),
-      }),
-      annotations: { readOnlyHint: true },
-    },
-    async ({ status, account, search, from, to, limit }) => {
-      const { movements } = await gql<{
-        movements: { date: string; name: string; status: string; account: string }[];
-      }>(`{ movements { ${MOVEMENT} } }`);
-      const filtered = movements
-        .filter(
-          (m) =>
-            (!status || m.status === status) &&
-            (!account || m.account === account) &&
-            matches(m.name, search) &&
-            inRange(m.date, from, to),
-        )
-        .sort(byDateDesc);
-      return text(page(filtered, limit));
-    },
-  );
-
+export function registerActivitiesReadTools(server: McpServer, gql: Gql) {
   server.registerTool(
     "list_activities",
     {
@@ -146,102 +61,23 @@ export function registerTools(server: McpServer, caller: McpCaller) {
       return text(page(filtered, limit));
     },
   );
+}
 
-  server.registerTool(
-    "list_assets_and_investments",
-    {
-      title: "List assets and investments",
-      description: "Lists assets with their valuations, and investments with their price history.",
-      annotations: { readOnlyHint: true },
-    },
-    async () =>
-      text(
-        await gql(`{
-          assets { id name description location account }
-          assetValuations { id asset date value }
-          investments { id name symbol description account initialQuantity initialPrice }
-          investmentPrices { id investment date price }
-        }`),
-      ),
-  );
+const TransactionLegs = z.object({
+  amount: z.number().positive().describe("Transaction amount, always positive."),
+  fromAccount: Id,
+  toAccount: Id,
+  fromAsset: Id.optional(),
+  toAsset: Id.optional(),
+  fromCounterparty: Id.optional(),
+  toCounterparty: Id.optional(),
+  fromInvestment: Id.optional(),
+  toInvestment: Id.optional(),
+  fromQuantity: z.number().optional(),
+  toQuantity: z.number().optional(),
+});
 
-  if (!caller.scopes.includes(MCP_WRITE_SCOPE)) {
-    return;
-  }
-
-  server.registerTool(
-    "create_movement",
-    {
-      title: "Create a bank movement",
-      description:
-        "Records a bank movement (a line from the bank statement) on an account, with its sign: " +
-        "negative for money out, positive for money in. Optionally reconciles it with an " +
-        "existing activity in the same call. When recording something the bank has already " +
-        "reported, create the movement first (or together with the activity via `create_activity`) " +
-        "— an activity with no linked movement stays incomplete.",
-      inputSchema: z.object({
-        id: NewId,
-        name: z.string().min(1),
-        date: IsoDate,
-        amount: z.number().describe("Movement amount with its sign: negative for money out."),
-        account: Id.describe("Account the movement belongs to (a movements-enabled account)."),
-        activity: z
-          .object({
-            id: Id.describe("Activity to reconcile with the new movement."),
-            amount: z
-              .number()
-              .describe("Part of the movement attributed to this activity, with its sign."),
-          })
-          .optional(),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false },
-    },
-    async (args) => {
-      const { createMovement } = await gql<{
-        createMovement: {
-          id: string;
-          amount: number;
-          activities: { id: string; activity: string; amount: number }[];
-        };
-      }>(
-        `mutation CreateMovement($id: String!, $name: String!, $date: Date!, $amount: Float!, $account: String!) {
-          createMovement(id: $id, name: $name, date: $date, amount: $amount, account: $account) { ${MOVEMENT} }
-        }`,
-        {
-          id: args.id ?? crypto.randomUUID(),
-          name: args.name,
-          date: args.date,
-          amount: args.amount,
-          account: args.account,
-        },
-      );
-      const activities = [...(createMovement.activities ?? [])];
-      if (args.activity) {
-        const { createMovementActivity } = await gql<{
-          createMovementActivity: { id: string; activity: string; amount: number };
-        }>(
-          `mutation Reconcile($id: String!, $movementId: String!, $activityId: String!, $amount: Float!) {
-            createMovementActivity(id: $id, movementId: $movementId, activityId: $activityId, amount: $amount) {
-              id activity amount
-            }
-          }`,
-          {
-            id: crypto.randomUUID(),
-            movementId: createMovement.id,
-            activityId: args.activity.id,
-            amount: args.activity.amount,
-          },
-        );
-        activities.push(createMovementActivity);
-      }
-      const status =
-        activities.reduce((sum, link) => sum + link.amount, 0) === createMovement.amount
-          ? ("completed" as const)
-          : ("incomplete" as const);
-      return text({ ...createMovement, activities, status });
-    },
-  );
-
+export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
   server.registerTool(
     "create_activity",
     {
@@ -341,6 +177,100 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   );
 
   server.registerTool(
+    "delete_activity",
+    {
+      title: "Delete an activity",
+      description: "Deletes an activity with its transactions and movement links.",
+      inputSchema: z.object({ id: Id }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ id }) => {
+      const { deleteActivity } = await gql<{ deleteActivity: unknown }>(
+        `mutation DeleteActivity($id: String!) { deleteActivity(id: $id) { id success } }`,
+        { id },
+      );
+      return text(deleteActivity);
+    },
+  );
+
+  server.registerTool(
+    "add_transaction",
+    {
+      title: "Add a transaction to an activity",
+      description:
+        "Adds a double-entry transaction leg to an existing activity: `amount` (always " +
+        "positive) moves from `fromAccount` to `toAccount`, optionally via an asset, " +
+        "counterparty or investment.",
+      inputSchema: TransactionLegs.extend({ id: NewId, activityId: Id }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async (args) => {
+      const { addTransaction } = await gql<{ addTransaction: unknown }>(
+        `mutation AddTransaction($id: String!, $activityId: String!, $amount: Float!, $fromAccount: String!,
+          $toAccount: String!, $fromAsset: String, $toAsset: String, $fromCounterparty: String,
+          $toCounterparty: String, $fromInvestment: String, $toInvestment: String,
+          $fromQuantity: Float, $toQuantity: Float, $fundMoves: [FundMoveInput!]) {
+          addTransaction(id: $id, activityId: $activityId, amount: $amount, fromAccount: $fromAccount,
+            toAccount: $toAccount, fromAsset: $fromAsset, toAsset: $toAsset,
+            fromCounterparty: $fromCounterparty, toCounterparty: $toCounterparty,
+            fromInvestment: $fromInvestment, toInvestment: $toInvestment,
+            fromQuantity: $fromQuantity, toQuantity: $toQuantity, fundMoves: $fundMoves) { ${TRANSACTION} }
+        }`,
+        { ...args, id: args.id ?? crypto.randomUUID() },
+      );
+      return text(addTransaction);
+    },
+  );
+
+  server.registerTool(
+    "update_transaction",
+    {
+      title: "Update a transaction leg",
+      description:
+        "Updates one transaction of an activity: amount, accounts or asset/counterparty/investment legs.",
+      inputSchema: TransactionLegs.partial()
+        .extend({ id: Id, activityId: Id })
+        .refine((a) => Object.keys(a).length > 2, "At least one field to update"),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async (args) => {
+      const { updateTransaction } = await gql<{ updateTransaction: unknown }>(
+        `mutation UpdateTransaction($id: String!, $activityId: String!, $amount: Float, $fromAccount: String,
+          $toAccount: String, $fromAsset: String, $toAsset: String, $fromCounterparty: String,
+          $toCounterparty: String, $fromInvestment: String, $toInvestment: String,
+          $fromQuantity: Float, $toQuantity: Float, $fundMoves: [FundMoveInput!]) {
+          updateTransaction(id: $id, activityId: $activityId, amount: $amount, fromAccount: $fromAccount,
+            toAccount: $toAccount, fromAsset: $fromAsset, toAsset: $toAsset,
+            fromCounterparty: $fromCounterparty, toCounterparty: $toCounterparty,
+            fromInvestment: $fromInvestment, toInvestment: $toInvestment,
+            fromQuantity: $fromQuantity, toQuantity: $toQuantity, fundMoves: $fundMoves) { ${TRANSACTION} }
+        }`,
+        args,
+      );
+      return text(updateTransaction);
+    },
+  );
+
+  server.registerTool(
+    "delete_transaction",
+    {
+      title: "Delete a transaction leg",
+      description: "Removes one transaction from an activity. The activity itself is kept.",
+      inputSchema: z.object({ id: Id, activityId: Id }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ id, activityId }) => {
+      const { deleteTransaction } = await gql<{ deleteTransaction: unknown }>(
+        `mutation DeleteTransaction($id: String!, $activityId: String!) {
+          deleteTransaction(id: $id, activityId: $activityId) { id success }
+        }`,
+        { id, activityId },
+      );
+      return text(deleteTransaction);
+    },
+  );
+
+  server.registerTool(
     "reconcile_movement",
     {
       title: "Reconcile a movement with an activity",
@@ -364,6 +294,29 @@ export function registerTools(server: McpServer, caller: McpCaller) {
         { id: crypto.randomUUID(), movementId: movement, activityId: activity, amount },
       );
       return text(createMovementActivity);
+    },
+  );
+
+  server.registerTool(
+    "update_movement_activity",
+    {
+      title: "Update a movement-activity link amount",
+      description:
+        "Changes how much of a movement is attributed to an activity (the link's `amount`).",
+      inputSchema: z.object({
+        id: Id.describe("ID of the movement-activity link (a movement's `activities[].id`)."),
+        amount: z.number().describe("New attributed amount, with the movement's sign."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ id, amount }) => {
+      const { updateMovementActivity } = await gql<{ updateMovementActivity: unknown }>(
+        `mutation UpdateLink($id: String!, $amount: Float!) {
+          updateMovementActivity(id: $id, amount: $amount) { id activity amount }
+        }`,
+        { id, amount },
+      );
+      return text(updateMovementActivity);
     },
   );
 
