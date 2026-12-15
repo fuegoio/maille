@@ -6,7 +6,6 @@ import { activities, movements, movementsActivities } from "@/tables";
 import { idPattern } from "@/api/idPrefix";
 import { addEvent } from "@/api/events";
 import { computeHistory, emitHistoryEvents } from "@/api/history/history";
-import { cancelWorkflowIfActive, workflowClientId } from "@/workflows/store";
 
 export type LinkMovementToActivityArgs = {
   id: string;
@@ -16,9 +15,8 @@ export type LinkMovementToActivityArgs = {
 };
 
 /**
- * Links a movement to an activity. The canonical implementation shared by the
- * `createMovementActivity` GraphQL mutation and the AI workflows, so both go
- * through the same history, sync events and workflow hooks.
+ * Links a movement to an activity, going through the same history and
+ * sync events.
  */
 export async function linkMovementToActivity(
   userId: string,
@@ -120,13 +118,6 @@ export async function linkMovementToActivity(
   });
   await emitHistoryEvents(writer, movementHistory.emitted);
   await emitHistoryEvents(writer, activityHistory.emitted);
-
-  // AI workflows: a manual link by the user cancels the movement's active
-  // workflow — the assistant never fights the user. Links made by the
-  // the workflow itself do not.
-  if (clientId !== workflowClientId(userId)) {
-    await cancelWorkflowIfActive(userId, movement.id, clientId);
-  }
 
   return movementActivity;
 }

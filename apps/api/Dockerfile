@@ -8,14 +8,11 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/ui-react/package.json ./apps/ui-react/
 COPY apps/cli/package.json ./apps/cli/
 COPY packages/core/package.json ./packages/core/
-COPY packages/workflows/package.json ./packages/workflows/
 COPY packages/theme/package.json ./packages/theme/
 RUN bun install --frozen-lockfile
 
 COPY packages/core/package.json ./packages/core/
 COPY packages/core/src ./packages/core/src
-COPY packages/workflows/package.json ./packages/workflows/
-COPY packages/workflows/src ./packages/workflows/src
 COPY apps/api/package.json ./apps/api/
 COPY apps/api/index.ts ./apps/api/
 COPY apps/api/src ./apps/api/src

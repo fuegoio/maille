@@ -44,7 +44,6 @@ import {
 import type { FundMove } from "@maille/core/funds";
 import type { FundMoveInput } from "@/api/funds/types";
 import { logger } from "@/logger";
-import { cancelWorkflowIfActive, workflowClientId } from "@/workflows/store";
 
 export type TransactionInputArgs = {
   id: string;
@@ -83,10 +82,9 @@ export type CreateActivityArgs = {
 };
 
 /**
- * Creates an activity with its transactions and optional movement link. The
- * canonical implementation shared by the `createActivity` GraphQL mutation
- * and the AI workflows, so both go through the same history, sync events and
- * workflow hooks. The activity's types and amounts are derived from the
+ * Creates an activity with its transactions and optional movement link, so
+ * it goes through the same history and sync events.
+ * The activity's types and amounts are derived from the
  * accounts involved in its transactions, never stored.
  */
 export async function createActivity(userId: string, clientId: string, args: CreateActivityArgs) {
@@ -326,12 +324,6 @@ export async function createActivity(userId: string, clientId: string, args: Cre
         .update(movements)
         .set({ history: movementHistoryResult.history })
         .where(eq(movements.id, movementRow.id));
-
-      // AI workflows: reconciling by hand cancels the movement's active
-      // workflow. Links made by the workflow itself do not.
-      if (clientId !== workflowClientId(userId)) {
-        await cancelWorkflowIfActive(userId, movementRow.id, clientId);
-      }
     }
   }
 
@@ -413,9 +405,8 @@ export type UpdateActivityArgs = {
 };
 
 /**
- * Updates an activity's fields. The canonical implementation shared by the
- * `updateActivity` GraphQL mutation and the AI workflows, so both go through
- * the same history, sync events and workflow hooks.
+ * Updates an activity's fields, going through the same history and sync
+ * events.
  */
 export async function updateActivity(userId: string, clientId: string, args: UpdateActivityArgs) {
   const writer = { user: { id: userId }, session: { id: clientId } };
@@ -757,7 +748,7 @@ export type UpdateTransactionArgs = {
  * Updates a transaction leg with its fund moves, history and sharing
  * events. The canonical implementation shared by the `updateTransaction`
  * GraphQL mutation and the depreciation schedules, so both go through
- * the same history, sync events and workflow hooks.
+ * the same history and sync events.
  */
 export async function updateTransaction(
   userId: string,

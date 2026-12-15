@@ -16,7 +16,6 @@ import {
   SUBCATEGORY,
   text,
   VIEW,
-  WORKFLOW,
 } from "./shared";
 
 const camel = (snake: string) => snake.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -60,33 +59,6 @@ export function registerLedgerReadTools(server: McpServer, gql: Gql) {
     async ({ limit }) => {
       const { views } = await gql<{ views: unknown[] }>(`{ views { ${VIEW} } }`);
       return text(views.slice(0, limit));
-    },
-  );
-
-  server.registerTool(
-    "list_workflows",
-    {
-      title: "List movement workflows",
-      description:
-        "Lists the AI reconciliation workflows running on movements, with their status, " +
-        "transcript messages and result.",
-      inputSchema: z.object({
-        statuses: z
-          .array(z.string())
-          .optional()
-          .describe(
-            "Only workflows in these statuses (e.g. queued, running, awaiting_answer, succeeded, failed, cancelled).",
-          ),
-        limit: z.number().int().min(1).max(500).default(50),
-      }),
-      annotations: { readOnlyHint: true },
-    },
-    async ({ statuses, limit }) => {
-      const { workflows } = await gql<{ workflows: unknown[] }>(
-        `query Workflows($statuses: [String!]) { workflows(statuses: $statuses) { ${WORKFLOW} } }`,
-        { statuses },
-      );
-      return text(workflows.slice(0, limit));
     },
   );
 }

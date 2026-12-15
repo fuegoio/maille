@@ -18,7 +18,6 @@
     "@better-auth/oauth-provider": "^1.7.30",
     "@graphql-yoga/plugin-graphql-sse": "^3.21.0",
     "@maille/core": "*",
-    "@maille/workflows": "*",
     "@modelcontextprotocol/server": "^2.5.0",
     "@pothos/core": "^4.12.0",
     "@t3-oss/env-nextjs": "^0.13.11",

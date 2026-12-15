@@ -56,5 +56,3 @@ export const ASSET_VALUATION = `id asset date value`;
 export const ASSET_DEPRECIATION = `id asset basis method months startMonth category subcategory expenseAccount`;
 export const INVESTMENT = `id name symbol description account initialQuantity initialPrice`;
 export const INVESTMENT_PRICE = `id investment date price`;
-export const WORKFLOW = `id movement status trigger attempts error result
-  messages { id role content optionId options { id label } }`;

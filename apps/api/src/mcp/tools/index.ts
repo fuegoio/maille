@@ -7,7 +7,6 @@ import { registerContactsWriteTools } from "./contacts";
 import { registerLedgerReadTools, registerLedgerWriteTools } from "./ledger";
 import { registerMovementsReadTools, registerMovementsWriteTools } from "./movements";
 import { makeGql } from "./shared";
-import { registerWorkflowsReadTools, registerWorkflowsWriteTools } from "./workflows";
 
 /**
  * Curated MCP tools over the Maille GraphQL API. Each tool runs one GraphQL
@@ -22,7 +21,6 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   registerMovementsReadTools(server, gql);
   registerActivitiesReadTools(server, gql);
   registerAssetsReadTools(server, gql);
-  registerWorkflowsReadTools(server, gql);
 
   if (!caller.scopes.includes(MCP_WRITE_SCOPE)) {
     return;
@@ -33,5 +31,4 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   registerLedgerWriteTools(server, gql);
   registerAssetsWriteTools(server, gql);
   registerContactsWriteTools(server, gql);
-  registerWorkflowsWriteTools(server, gql);
 }
