@@ -325,14 +325,19 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     "set_fund_allocations",
     {
       title: "Set a fund's account allocations",
-      description: "Replaces a fund's per-account allocation amounts.",
+      description:
+        "Replaces a fund's per-account allocation amounts in one call. Each allocation " +
+        "claims `amount` of the account's untracked money for this fund; the total claimed " +
+        "per account must not exceed what is available. To adjust a single account's " +
+        "allocation, pass the full desired set (existing allocations for other accounts " +
+        "are preserved only if included). Omit an account from the list to remove its allocation.",
       inputSchema: z.object({
         fund: Id,
         allocations: z.array(
           z.object({
             id: NewId,
             account: Id,
-            amount: z.number(),
+            amount: z.number().positive().describe("Amount to allocate (must be positive)."),
           }),
         ),
       }),

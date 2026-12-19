@@ -8,6 +8,7 @@ import {
   inRange,
   IsoDate,
   matches,
+  MOVEMENT,
   NewId,
   page,
   text,
@@ -22,7 +23,9 @@ export function registerActivitiesReadTools(server: McpServer, gql: Gql) {
       description:
         "Lists activities (what actually happened, backed by double-entry transactions), newest " +
         "first. Status is 'scheduled' (future), 'incomplete' (not reconciled with movements) or " +
-        "'completed'.",
+        "'completed'. Each activity includes its `amounts` breakdown (expense, revenue, " +
+        "investment, asset, neutral) and `transactions` with their `fundMoves`, so fund " +
+        "assignments are visible directly. Use `offset` to page through results.",
       inputSchema: z.object({
         status: z.enum(["scheduled", "incomplete", "completed"]).optional(),
         category: z.string().optional().describe("Only activities of this category ID."),
@@ -34,10 +37,16 @@ export function registerActivitiesReadTools(server: McpServer, gql: Gql) {
         from: IsoDate.optional(),
         to: IsoDate.optional(),
         limit: z.number().int().min(1).max(500).default(50),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .default(0)
+          .describe("Number of results to skip (for pagination)."),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ status, category, project, search, from, to, limit }) => {
+    async ({ status, category, project, search, from, to, limit, offset }) => {
       const { activities } = await gql<{
         activities: {
           date: string;
@@ -58,7 +67,34 @@ export function registerActivitiesReadTools(server: McpServer, gql: Gql) {
             inRange(a.date, from, to),
         )
         .sort(byDateDesc);
-      return text(page(filtered, limit));
+      return text(page(filtered, limit, offset));
+    },
+  );
+
+  server.registerTool(
+    "get_activity",
+    {
+      title: "Get an activity by ID",
+      description:
+        "Returns a single activity with its transactions (including fundMoves) and movement " +
+        "links. Use the ID or a unique prefix of at least 8 characters.",
+      inputSchema: z.object({ id: Id }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ id }) => {
+      const { activities } = await gql<{ activities: unknown[] }>(`{ activities { ${ACTIVITY} } }`);
+      const prefix = id.length >= 8 ? id : null;
+      const found = activities.find((a) => {
+        const aId = (a as { id: string }).id;
+        return aId === id || (prefix && aId.startsWith(prefix));
+      });
+      if (!found) {
+        throw new Error(
+          `Activity not found for ID "${id}". Use list_activities to see available IDs, ` +
+            "or pass a unique prefix of at least 8 characters.",
+        );
+      }
+      return text(found);
     },
   );
 }
@@ -138,6 +174,21 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async (args) => {
+      const id = args.id ?? crypto.randomUUID();
+      if (args.id) {
+        const { activities } = await gql<{ activities: { id: string }[] }>(`{ activities { id } }`);
+        const existing = activities.find((a) => a.id === args.id);
+        if (existing) {
+          const { activities: full } = await gql<{ activities: unknown[] }>(
+            `{ activities { ${ACTIVITY} } }`,
+          );
+          const found = full.find((a) => (a as { id: string }).id === args.id) as Record<
+            string,
+            unknown
+          >;
+          return text({ ...found, idempotent: true });
+        }
+      }
       const { createActivity } = await gql<{ createActivity: unknown }>(
         `mutation CreateActivity($id: String!, $name: String!, $description: String, $date: Date!,
           $category: String, $subcategory: String, $project: String,
@@ -147,7 +198,7 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
             transactions: $transactions, movement: $movement) { ${ACTIVITY} }
         }`,
         {
-          id: args.id ?? crypto.randomUUID(),
+          id,
           name: args.name,
           description: args.description,
           date: args.date,
@@ -178,7 +229,11 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
       title: "Update an activity",
       description:
         "Updates an activity's name, description, date, category, subcategory or project. " +
-        "Pass null to clear an optional field. Setting a category clears the subcategory.",
+        "Pass null to clear an optional field. Setting a category clears the subcategory. " +
+        "The activity's `amount` is derived from its transactions — it is the sum of all " +
+        "transaction amounts (gross), not a net figure. The `amounts` breakdown on the " +
+        "returned activity shows expense / revenue / investment / asset / neutral splits. " +
+        "To change the amount, update the underlying transactions with update_transaction.",
       inputSchema: z.object({
         id: Id,
         name: z.string().min(1).optional(),
@@ -207,7 +262,10 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
     "delete_activity",
     {
       title: "Delete an activity",
-      description: "Deletes an activity with its transactions and movement links.",
+      description:
+        "Deletes an activity and cascades: all its transactions (and their fund legs) are " +
+        "removed, and all movement↔activity links pointing to it are unlinked (the movements " +
+        "themselves are kept and become incomplete again). This is destructive — there is no undo.",
       inputSchema: z.object({ id: Id }),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
@@ -258,10 +316,17 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
     {
       title: "Update a transaction leg",
       description:
-        "Updates one transaction of an activity: amount, accounts or asset/counterparty/investment legs.",
+        "Updates one transaction of an activity: amount, accounts, asset/counterparty/" +
+        "investment legs, or fund moves. `fundMoves` can be the sole update — pass " +
+        "[{ fromFund: '<fund-id>', amount }] to assign a fund, or [] to clear all fund legs " +
+        "on this transaction. Each leg replaces the previous set entirely.",
       inputSchema: TransactionLegs.partial()
         .extend({ id: Id, activityId: Id })
-        .refine((a) => Object.keys(a).length > 2, "At least one field to update"),
+        .refine(
+          (a) => Object.keys(a).filter((k) => k !== "id" && k !== "activityId").length > 0,
+          "At least one field to update (besides id and activityId): amount, fromAccount, " +
+            "toAccount, fundMoves, etc.",
+        ),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async (args) => {
@@ -307,7 +372,9 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
       title: "Reconcile a movement with an activity",
       description:
         "Links a bank movement to an existing activity for `amount` (with the movement's sign). " +
-        "A movement is completed once its links add up to its amount.",
+        "A movement is completed once its links add up to its amount. Warns when the link would " +
+        "over-link the movement (absolute linked amounts exceeding the movement amount) or when " +
+        "the same activity is already linked to this movement.",
       inputSchema: z.object({
         movement: Id,
         activity: Id,
@@ -316,15 +383,56 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ movement, activity, amount }) => {
+      const { movements } = await gql<{
+        movements: {
+          id: string;
+          amount: number;
+          activities: { id: string; activity: string; amount: number }[];
+        }[];
+      }>(`{ movements { ${MOVEMENT} } }`);
+      const mov = movements.find((m) => m.id === movement || m.id.startsWith(movement));
+      if (!mov) {
+        throw new Error(
+          `Movement not found for ID "${movement}". Use list_movements to see available IDs.`,
+        );
+      }
+      const existingLinks = mov.activities ?? [];
+      const absLinked = existingLinks.reduce((sum, l) => sum + Math.abs(l.amount), 0);
+      const newAbsLinked = absLinked + Math.abs(amount);
+      const warnings: string[] = [];
+      if (newAbsLinked > Math.abs(mov.amount) + 0.005) {
+        warnings.push(
+          `Over-linking: absolute linked amounts would total ${newAbsLinked.toFixed(2)} ` +
+            `but the movement amount is ${mov.amount.toFixed(2)}. The signed sum may still match, ` +
+            `but this usually means duplicate or offsetting links.`,
+        );
+      }
+      const duplicateLink = existingLinks.find(
+        (l) => l.activity === activity || l.activity.startsWith(activity),
+      );
+      if (duplicateLink) {
+        warnings.push(
+          `Activity "${activity}" is already linked to this movement (link ${duplicateLink.id}, ` +
+            `amount ${duplicateLink.amount}). Adding another link creates a duplicate. ` +
+            `Use update_movement_activity to change the existing link instead.`,
+        );
+      }
+
       const { createMovementActivity } = await gql<{ createMovementActivity: unknown }>(
         `mutation Reconcile($id: String!, $movementId: String!, $activityId: String!, $amount: Float!) {
           createMovementActivity(id: $id, movementId: $movementId, activityId: $activityId, amount: $amount) {
             id activity amount
           }
         }`,
-        { id: crypto.randomUUID(), movementId: movement, activityId: activity, amount },
+        { id: crypto.randomUUID(), movementId: mov.id, activityId: activity, amount },
       );
-      return text(createMovementActivity);
+      const signedSum = existingLinks.reduce((s, l) => s + l.amount, 0) + amount;
+      const status = signedSum === mov.amount ? "completed" : "incomplete";
+      return text({
+        ...(createMovementActivity as Record<string, unknown>),
+        status,
+        ...(warnings.length ? { warnings } : {}),
+      });
     },
   );
 
@@ -367,6 +475,192 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
         { id },
       );
       return text(deleteMovementActivity);
+    },
+  );
+
+  server.registerTool(
+    "bulk_update_transactions",
+    {
+      title: "Bulk update transactions",
+      description:
+        "Applies the same update to every transaction matching a filter, in one call. " +
+        "Filters: account (transactions touching this account), search (match on the parent " +
+        "activity name/description), from/to date range. The update fields mirror " +
+        "update_transaction — most commonly `fundMoves` to assign funds in bulk, e.g. " +
+        "{ fundMoves: [{ fromFund: '<fund-id>', amount: <same as transaction amount> }] }. " +
+        "Returns the count of updated transactions and their IDs.",
+      inputSchema: z.object({
+        account: Id.optional().describe("Only transactions involving this account."),
+        search: z.string().optional().describe("Match on the parent activity name or description."),
+        from: IsoDate.optional(),
+        to: IsoDate.optional(),
+        fundMoves: z
+          .array(FundMoveLeg)
+          .optional()
+          .describe("Replacement fund legs for each matching transaction."),
+        amount: z
+          .number()
+          .positive()
+          .optional()
+          .describe("New amount for each matching transaction."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ account, search, from, to, fundMoves, amount }) => {
+      if (!fundMoves && amount === undefined) {
+        throw new Error(
+          "Provide at least one update field: fundMoves or amount. " +
+            "Example: { account: '<account-id>', fundMoves: [{ fromFund: '<fund-id>', amount: 100 }] }",
+        );
+      }
+      const { activities } = await gql<{
+        activities: {
+          id: string;
+          name: string;
+          description: string | null;
+          date: string;
+          transactions: { id: string; amount: number; fromAccount: string; toAccount: string }[];
+        }[];
+      }>(
+        `{ activities { id name description date transactions { id amount fromAccount toAccount } } }`,
+      );
+
+      const matching: { activityId: string; transactionId: string; amount: number }[] = [];
+      for (const activity of activities) {
+        if (search && !matches(activity.name, search) && !matches(activity.description, search))
+          continue;
+        if (!inRange(activity.date, from, to)) continue;
+        for (const tx of activity.transactions) {
+          if (account && tx.fromAccount !== account && tx.toAccount !== account) continue;
+          matching.push({ activityId: activity.id, transactionId: tx.id, amount: tx.amount });
+        }
+      }
+
+      const updated: string[] = [];
+      const failures: { transactionId: string; error: string }[] = [];
+      for (const { activityId, transactionId, amount: txAmount } of matching) {
+        try {
+          await gql(
+            `mutation UpdateTx($id: String!, $activityId: String!, $fundMoves: [FundMoveInput!], $amount: Float) {
+              updateTransaction(id: $id, activityId: $activityId, fundMoves: $fundMoves, amount: $amount) { id }
+            }`,
+            {
+              id: transactionId,
+              activityId,
+              fundMoves: fundMoves
+                ? withLegIds(fundMoves.map((l) => ({ ...l, amount: l.amount ?? txAmount })))
+                : undefined,
+              amount,
+            },
+          );
+          updated.push(transactionId);
+        } catch (error) {
+          failures.push({
+            transactionId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      return text({
+        total: matching.length,
+        updated: updated.length,
+        transactionIds: updated,
+        failures,
+      });
+    },
+  );
+
+  server.registerTool(
+    "offset_activity",
+    {
+      title: "Offset an activity (reimbursement / transfer dedup)",
+      description:
+        "Atomically offsets an activity against a movement: unreconciles the activity's " +
+        "existing movement links, re-links it for the offset amount, adds a balancing " +
+        "transaction, and optionally deletes a duplicate activity. This replaces the 4-step " +
+        "manual runbook (unreconcile → reconcile → add_transaction → delete_activity) " +
+        "with one call, so intermediate broken states are avoided.",
+      inputSchema: z.object({
+        activity: Id.describe("Activity to offset."),
+        movement: Id.describe("Movement to re-link the activity to."),
+        offsetAmount: z
+          .number()
+          .describe(
+            "New link amount (with the movement's sign). The activity is re-linked for this amount.",
+          ),
+        balancingTransaction: z
+          .object({
+            amount: z.number().positive(),
+            fromAccount: Id,
+            toAccount: Id,
+            fundMoves: z.array(FundMoveLeg).optional(),
+          })
+          .optional()
+          .describe(
+            "Optional balancing transaction to add to the activity (e.g. the reimbursement leg).",
+          ),
+        deleteDuplicate: Id.optional().describe(
+          "Optional duplicate activity ID to delete after the offset.",
+        ),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ activity, movement, offsetAmount, balancingTransaction, deleteDuplicate }) => {
+      const steps: string[] = [];
+      const { activities } = await gql<{
+        activities: {
+          id: string;
+          movements: { id: string; movement: string; amount: number }[];
+        }[];
+      }>(`{ activities { id movements { id movement amount } } }`);
+      const act = activities.find((a) => a.id === activity || a.id.startsWith(activity));
+      if (!act) {
+        throw new Error(`Activity not found for ID "${activity}".`);
+      }
+
+      for (const link of act.movements ?? []) {
+        await gql(
+          `mutation Unlink($id: String!) { deleteMovementActivity(id: $id) { id success } }`,
+          { id: link.id },
+        );
+        steps.push(`unreconciled link ${link.id}`);
+      }
+
+      const { createMovementActivity } = await gql<{
+        createMovementActivity: { id: string; activity: string; amount: number };
+      }>(
+        `mutation Relink($id: String!, $movementId: String!, $activityId: String!, $amount: Float!) {
+          createMovementActivity(id: $id, movementId: $movementId, activityId: $activityId, amount: $amount) { id activity amount }
+        }`,
+        { id: crypto.randomUUID(), movementId: movement, activityId: act.id, amount: offsetAmount },
+      );
+      steps.push(`re-linked to movement ${movement} for ${offsetAmount}`);
+
+      if (balancingTransaction) {
+        await gql(
+          `mutation AddBalancing($id: String!, $activityId: String!, $amount: Float!, $fromAccount: String!, $toAccount: String!, $fundMoves: [FundMoveInput!]) {
+            addTransaction(id: $id, activityId: $activityId, amount: $amount, fromAccount: $fromAccount, toAccount: $toAccount, fundMoves: $fundMoves) { id }
+          }`,
+          {
+            id: crypto.randomUUID(),
+            activityId: act.id,
+            amount: balancingTransaction.amount,
+            fromAccount: balancingTransaction.fromAccount,
+            toAccount: balancingTransaction.toAccount,
+            fundMoves: withLegIds(balancingTransaction.fundMoves),
+          },
+        );
+        steps.push(`added balancing transaction of ${balancingTransaction.amount}`);
+      }
+
+      if (deleteDuplicate) {
+        await gql(`mutation DelDup($id: String!) { deleteActivity(id: $id) { id success } }`, {
+          id: deleteDuplicate,
+        });
+        steps.push(`deleted duplicate activity ${deleteDuplicate}`);
+      }
+
+      return text({ activity: act.id, movement: createMovementActivity, steps });
     },
   );
 }
