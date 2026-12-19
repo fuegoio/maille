@@ -28,10 +28,16 @@ export function registerMovementsReadTools(server: McpServer, gql: Gql) {
         from: IsoDate.optional(),
         to: IsoDate.optional(),
         limit: z.number().int().min(1).max(500).default(50),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .default(0)
+          .describe("Number of results to skip (for pagination)."),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ status, account, search, from, to, limit }) => {
+    async ({ status, account, search, from, to, limit, offset }) => {
       const { movements } = await gql<{
         movements: { date: string; name: string; status: string; account: string }[];
       }>(`{ movements { ${MOVEMENT} } }`);
@@ -44,7 +50,33 @@ export function registerMovementsReadTools(server: McpServer, gql: Gql) {
             inRange(m.date, from, to),
         )
         .sort(byDateDesc);
-      return text(page(filtered, limit));
+      return text(page(filtered, limit, offset));
+    },
+  );
+
+  server.registerTool(
+    "get_movement",
+    {
+      title: "Get a bank movement by ID",
+      description:
+        "Returns a single bank movement with its reconciliation links. Use the ID or a unique " +
+        "prefix of at least 8 characters.",
+      inputSchema: z.object({ id: Id }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ id }) => {
+      const { movements } = await gql<{ movements: unknown[] }>(`{ movements { ${MOVEMENT} } }`);
+      const found = movements.find((m) => {
+        const mId = (m as { id: string }).id;
+        return mId === id || (id.length >= 8 && mId.startsWith(id));
+      });
+      if (!found) {
+        throw new Error(
+          `Movement not found for ID "${id}". Use list_movements to see available IDs, ` +
+            "or pass a unique prefix of at least 8 characters.",
+        );
+      }
+      return text(found);
     },
   );
 }
@@ -78,6 +110,21 @@ export function registerMovementsWriteTools(server: McpServer, gql: Gql) {
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async (args) => {
+      const id = args.id ?? crypto.randomUUID();
+      if (args.id) {
+        const { movements } = await gql<{ movements: { id: string }[] }>(`{ movements { id } }`);
+        const existing = movements.find((m) => m.id === args.id);
+        if (existing) {
+          const { movements: full } = await gql<{ movements: unknown[] }>(
+            `{ movements { ${MOVEMENT} } }`,
+          );
+          const found = full.find((m) => (m as { id: string }).id === args.id) as Record<
+            string,
+            unknown
+          >;
+          return text({ ...found, idempotent: true });
+        }
+      }
       const { createMovement } = await gql<{
         createMovement: {
           id: string;
@@ -89,7 +136,7 @@ export function registerMovementsWriteTools(server: McpServer, gql: Gql) {
           createMovement(id: $id, name: $name, date: $date, amount: $amount, account: $account) { ${MOVEMENT} }
         }`,
         {
-          id: args.id ?? crypto.randomUUID(),
+          id,
           name: args.name,
           date: args.date,
           amount: args.amount,
@@ -97,7 +144,14 @@ export function registerMovementsWriteTools(server: McpServer, gql: Gql) {
         },
       );
       const activities = [...(createMovement.activities ?? [])];
+      const warnings: string[] = [];
       if (args.activity) {
+        if (Math.abs(args.activity.amount) > Math.abs(createMovement.amount) + 0.005) {
+          warnings.push(
+            `Over-linking: the activity link amount ${args.activity.amount} exceeds the movement ` +
+              `amount ${createMovement.amount} in absolute terms.`,
+          );
+        }
         const { createMovementActivity } = await gql<{
           createMovementActivity: { id: string; activity: string; amount: number };
         }>(
@@ -119,7 +173,12 @@ export function registerMovementsWriteTools(server: McpServer, gql: Gql) {
         activities.reduce((sum, link) => sum + link.amount, 0) === createMovement.amount
           ? ("completed" as const)
           : ("incomplete" as const);
-      return text({ ...createMovement, activities, status });
+      return text({
+        ...createMovement,
+        activities,
+        status,
+        ...(warnings.length ? { warnings } : {}),
+      });
     },
   );
 
@@ -153,7 +212,9 @@ export function registerMovementsWriteTools(server: McpServer, gql: Gql) {
     {
       title: "Delete a bank movement",
       description:
-        "Deletes a movement and its reconciliation links. The linked activities are kept.",
+        "Deletes a movement and cascades: all its reconciliation links (movement↔activity) are " +
+        "removed. The linked activities themselves are kept and become incomplete again. " +
+        "This is destructive — there is no undo.",
       inputSchema: z.object({ id: Id }),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },

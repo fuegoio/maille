@@ -27,10 +27,11 @@ export const inRange = (date: string, from?: string, to?: string) =>
 export const matches = (value: string | null | undefined, search?: string) =>
   !search || (value ?? "").toLowerCase().includes(search.toLowerCase());
 
-export const page = <T>(items: T[], limit: number) => ({
+export const page = <T>(items: T[], limit: number, offset = 0) => ({
   total: items.length,
-  returned: Math.min(items.length, limit),
-  items: items.slice(0, limit),
+  returned: Math.max(0, Math.min(items.length - offset, limit)),
+  offset,
+  items: items.slice(offset, offset + limit),
 });
 
 export const byDateDesc = (a: { date: string }, b: { date: string }) =>
@@ -41,7 +42,8 @@ export const ACCOUNT = `id name type movements default startingBalance startingC
 export const MOVEMENT = `id date name amount account status activities { id activity amount }`;
 export const TRANSACTION = `id amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity
   fundMoves { id fromFund toFund amount note }`;
-export const ACTIVITY = `id name description date status amount category subcategory project types
+export const ACTIVITY = `id name description date status amount amounts { expense revenue investment asset neutral }
+  category subcategory project types
   transactions { ${TRANSACTION} }
   movements { id movement amount }`;
 export const CATEGORY = `id name emoji`;
