@@ -1,7 +1,7 @@
 import type { Movement } from "@maille/core/movements";
 
 import { useRouter } from "@tanstack/react-router";
-import { CircleCheck, CircleDotDashed } from "lucide-react";
+import { CircleDotDashed } from "lucide-react";
 import * as React from "react";
 
 import { AccountLabel } from "@/components/accounts/account-label";
@@ -51,33 +51,43 @@ export function MovementLine({
       )}
     >
       {showCheckbox && (
-        <Checkbox
-          checked={checked}
-          onCheckedChange={(checked) =>
-            checked != "indeterminate" && onCheckedChange()
-          }
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onCheckedChange(e);
-          }}
-          className={cn(
-            "mr-1 hidden opacity-0 transition-opacity group-hover:opacity-100 sm:flex",
-            checked && "opacity-100",
+        <div className="relative mr-1 hidden size-4 shrink-0 sm:block">
+          {/* Idle, the slot carries the status mark for incomplete movements
+              (completed rows stay quiet — no mark means done); on hover it
+              crossfades to the selection checkbox. Clicks on the idle slot
+              bubble to the row link; the checkbox only intercepts on hover
+              or when checked. */}
+          {fields.includes("status") && movement.status === "incomplete" && (
+            <span
+              className={cn(
+                "absolute inset-0 transition-opacity group-hover:opacity-0",
+                checked && "opacity-0",
+              )}
+            >
+              <CircleDotDashed className="size-4 shrink-0 text-warning" />
+            </span>
           )}
-        />
+          <Checkbox
+            checked={checked}
+            onCheckedChange={(checked) =>
+              checked != "indeterminate" && onCheckedChange()
+            }
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onCheckedChange(e);
+            }}
+            className={cn(
+              "pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100",
+              checked && "pointer-events-auto opacity-100",
+            )}
+          />
+        </div>
       )}
 
       {fields.includes("date") && (
         <LedgerDate date={movement.date} full={fullDate} />
       )}
-
-      {fields.includes("status") &&
-        (movement.status === "incomplete" ? (
-          <CircleDotDashed className="size-4 shrink-0 text-warning" />
-        ) : (
-          <CircleCheck className="size-4 shrink-0 text-primary" />
-        ))}
 
       {fields.includes("account") && (
         <Badge
