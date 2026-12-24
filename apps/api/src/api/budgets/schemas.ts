@@ -9,7 +9,6 @@ import { budgetAdjustments, budgetLevels, budgetOverrides } from "@/tables";
 /** A budget row as stored: the target's type and category are flat columns. */
 export type BudgetRecord = {
   id: string;
-  name: string | null;
   type: ActivityType;
   category: string | null;
   period: BudgetPeriod;
@@ -68,7 +67,6 @@ export const BudgetSchema = builder.objectRef<BudgetRecord>("Budget");
 BudgetSchema.implement({
   fields: (t) => ({
     id: t.exposeString("id"),
-    name: t.exposeString("name", { nullable: true }),
     type: t.exposeString("type"),
     category: t.exposeString("category", { nullable: true }),
     period: t.exposeString("period"),

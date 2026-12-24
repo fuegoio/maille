@@ -685,7 +685,6 @@ export const budgets = pgTable("budgets", {
   user: text("user")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  name: text("name"),
   type: text("type").notNull().$type<ActivityType>(),
   // Deleting a category deletes its budgets rather than silently widening
   // them to the whole type.

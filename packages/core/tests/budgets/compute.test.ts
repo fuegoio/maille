@@ -12,7 +12,6 @@ import {
 
 const budget = (partial: Partial<Budget> = {}): Budget => ({
   id: "b",
-  name: null,
   target: { type: ActivityType.EXPENSE, category: null },
   period: "month",
   carryoverWindow: 1,

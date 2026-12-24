@@ -160,7 +160,6 @@ export const useBudgets = create<BudgetsState>()(
             const payload = event.payload;
             get().addBudget({
               id: payload.id,
-              name: payload.name,
               target: { type: payload.type, category: payload.category },
               period: payload.period,
               carryoverWindow: payload.carryoverWindow,
@@ -191,7 +190,6 @@ export const useBudgets = create<BudgetsState>()(
                   }
                 : undefined;
             get().updateBudget(payload.id, {
-              ...(payload.name !== undefined ? { name: payload.name } : {}),
               ...(target ? { target } : {}),
               ...(payload.period !== undefined
                 ? { period: payload.period }

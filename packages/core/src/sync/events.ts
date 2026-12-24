@@ -518,7 +518,6 @@ export interface CreateBudgetEvent extends BaseSyncEvent {
   type: "createBudget";
   payload: {
     id: string;
-    name: string | null;
     type: ActivityType;
     category: string | null;
     period: BudgetPeriod;
@@ -532,7 +531,6 @@ export interface UpdateBudgetEvent extends BaseSyncEvent {
   type: "updateBudget";
   payload: {
     id: string;
-    name?: string | null;
     type?: ActivityType;
     category?: string | null;
     period?: BudgetPeriod;

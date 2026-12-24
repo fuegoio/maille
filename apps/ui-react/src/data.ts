@@ -186,7 +186,6 @@ const userDataQuery = graphql(/* GraphQL */ `
 
     budgets {
       id
-      name
       type
       category
       period
@@ -419,7 +418,6 @@ export const fetchUserData = async () => {
   useBudgets.getState().setBudgets(
     userData.budgets.map((budget) => ({
       id: budget.id,
-      name: budget.name,
       target: {
         type: budget.type as ActivityType,
         category: budget.category,

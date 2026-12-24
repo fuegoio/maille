@@ -51,7 +51,6 @@ import { useSync } from "@/stores/sync";
 
 const createBudgetSchema = z
   .object({
-    name: z.string().optional(),
     type: z.string().min(1),
     category: z.string().nullable(),
     period: z.string().min(1),
@@ -92,7 +91,6 @@ export function CreateBudgetDialog({
   } = useForm<CreateBudgetFormValues>({
     resolver: zodResolver(createBudgetSchema),
     defaultValues: {
-      name: "",
       type: ActivityTypes.EXPENSE,
       category: null,
       period: "month",
@@ -107,13 +105,6 @@ export function CreateBudgetDialog({
 
   const carryoverMode = watch("carryoverMode");
   const startDate = watch("startDate");
-  const watchedType = watch("type");
-  const watchedCategory = watch("category");
-
-  // The name the budget will take when the name field stays empty.
-  const derivedName =
-    categories.find((c) => c.id === watchedCategory)?.name ??
-    BUDGET_TYPE_LABELS[watchedType as ActivityType];
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -134,7 +125,6 @@ export function CreateBudgetDialog({
       mutation: createBudgetMutation,
       variables: {
         id,
-        name: data.name || null,
         type: data.type,
         category: data.category,
         period: data.period,
@@ -148,7 +138,6 @@ export function CreateBudgetDialog({
           type: "createBudget",
           payload: {
             id,
-            name: data.name || null,
             type: data.type as ActivityType,
             category: data.category,
             period: data.period as BudgetPeriod,
@@ -205,22 +194,6 @@ export function CreateBudgetDialog({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <FieldGroup>
-            <Field>
-              <FieldLabel>Name (optional)</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="name"
-                  control={control}
-                  render={({ field }) => (
-                    <Input {...field} placeholder={derivedName} />
-                  )}
-                />
-                <FieldDescription>
-                  Leave empty to name the budget after its target.
-                </FieldDescription>
-              </FieldContent>
-            </Field>
-
             <FieldSet>
               <FieldLegend variant="label" className="text-muted-foreground">
                 Target

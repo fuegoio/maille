@@ -65,13 +65,12 @@ export const getAccountProportion = (
 ): number =>
   account.sharing.find((s) => s.sharedWith === userId)?.proportion ?? 1;
 
-/** A display name for a budget: its own name, else its target. Category
- *  marks are icons, not text — the name alone labels the target. */
+/** A display name for a budget: its target's category name, else the
+ *  activity type label. Budgets have no name of their own. */
 export const getBudgetLabel = (
   budget: BudgetDetails,
   categories: { id: string; name: string; emoji: string | null }[],
 ): string => {
-  if (budget.name) return budget.name;
   const category = categories.find((c) => c.id === budget.target.category);
   if (category) return category.name;
   return BUDGET_TYPE_LABELS[budget.target.type];

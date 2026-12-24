@@ -17,7 +17,6 @@ import type { MutationType } from "./type";
 export const createBudgetMutation = graphql(/* GraphQL */ `
   mutation CreateBudget(
     $id: String!
-    $name: String
     $type: String!
     $category: String
     $period: String!
@@ -27,7 +26,6 @@ export const createBudgetMutation = graphql(/* GraphQL */ `
   ) {
     createBudget(
       id: $id
-      name: $name
       type: $type
       category: $category
       period: $period
@@ -43,7 +41,6 @@ export const createBudgetMutation = graphql(/* GraphQL */ `
 export const updateBudgetMutation = graphql(/* GraphQL */ `
   mutation UpdateBudget(
     $id: String!
-    $name: String
     $type: String
     $category: String
     $period: String
@@ -53,7 +50,6 @@ export const updateBudgetMutation = graphql(/* GraphQL */ `
   ) {
     updateBudget(
       id: $id
-      name: $name
       type: $type
       category: $category
       period: $period

@@ -17,11 +17,12 @@ export type BudgetTarget = {
 
 /**
  * A budget definition. It never books into the ledger: everything it
- * displays derives from activities plus this configuration.
+ * displays derives from activities plus this configuration. It has no name
+ * of its own — its display label is the target's category name, else the
+ * activity type label.
  */
 export type Budget = {
   id: string;
-  name: string | null;
   target: BudgetTarget;
   period: BudgetPeriod;
   /**

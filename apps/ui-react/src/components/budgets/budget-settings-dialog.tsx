@@ -57,7 +57,6 @@ export function BudgetSettingsDialog({
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  const [name, setName] = useState(budget.name ?? "");
   const [period, setPeriod] = useState(budget.period);
   const [carryoverMode, setCarryoverMode] = useState<
     "reset" | "rolling" | "forever"
@@ -79,7 +78,6 @@ export function BudgetSettingsDialog({
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
     if (value) {
-      setName(budget.name ?? "");
       setPeriod(budget.period);
       setCarryoverMode(
         budget.carryoverWindow === null
@@ -115,7 +113,6 @@ export function BudgetSettingsDialog({
       mutation: updateBudgetMutation,
       variables: {
         id: budget.id,
-        name: name || null,
         period,
         carryoverWindow,
         startDate: getGraphQLDate(startDate),
@@ -127,7 +124,6 @@ export function BudgetSettingsDialog({
           type: "updateBudget",
           payload: {
             id: budget.id,
-            name: name || null,
             period,
             carryoverWindow,
             startDate: getGraphQLDate(startDate),
@@ -165,17 +161,6 @@ export function BudgetSettingsDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <Field>
-            <FieldLabel>Name (optional)</FieldLabel>
-            <FieldContent>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Derived from the target when empty"
-              />
-            </FieldContent>
-          </Field>
-
           <div className="flex gap-4">
             <Field className="flex-1">
               <FieldLabel>Period</FieldLabel>

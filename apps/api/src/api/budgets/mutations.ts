@@ -78,7 +78,6 @@ export const registerBudgetsMutations = () => {
       type: BudgetSchema,
       args: {
         id: t.arg({ type: "String" }),
-        name: t.arg.string({ required: false }),
         type: t.arg({ type: "String" }),
         category: t.arg.string({ required: false }),
         period: t.arg({ type: "String" }),
@@ -98,7 +97,6 @@ export const registerBudgetsMutations = () => {
             .values({
               id: args.id,
               user: ctx.user.id,
-              name: args.name ?? null,
               type,
               category,
               period,
@@ -116,7 +114,6 @@ export const registerBudgetsMutations = () => {
           type: "createBudget",
           payload: {
             id: budget.id,
-            name: budget.name,
             type: budget.type,
             category: budget.category,
             period: budget.period,
@@ -139,7 +136,6 @@ export const registerBudgetsMutations = () => {
       type: BudgetSchema,
       args: {
         id: t.arg({ type: "String" }),
-        name: t.arg.string({ required: false }),
         type: t.arg.string({ required: false }),
         category: t.arg.string({ required: false }),
         period: t.arg.string({ required: false }),
@@ -151,7 +147,6 @@ export const registerBudgetsMutations = () => {
         const budget = await getOwnedBudget(args.id, ctx.user.id);
 
         const updates: Partial<typeof budgets.$inferInsert> = {};
-        if (args.name !== undefined) updates.name = args.name;
         if (args.type) updates.type = parseType(args.type);
         if (args.category !== undefined) {
           updates.category = args.category
@@ -176,7 +171,6 @@ export const registerBudgetsMutations = () => {
           type: "updateBudget",
           payload: {
             id: budget.id,
-            ...(updates.name !== undefined ? { name: updates.name } : {}),
             ...(updates.type !== undefined ? { type: updates.type } : {}),
             ...(updates.category !== undefined ? { category: updates.category } : {}),
             ...(updates.period !== undefined ? { period: updates.period } : {}),

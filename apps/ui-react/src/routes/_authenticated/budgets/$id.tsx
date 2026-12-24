@@ -72,9 +72,19 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
   });
 
   const category = categories.find((c) => c.id === budget.target.category);
-  const targetDescription = category
-    ? `${BUDGET_TYPE_LABELS[budget.target.type]} · ${category.name}`
-    : BUDGET_TYPE_LABELS[budget.target.type];
+  // The title already names the target (the category name, else the type
+  // label), so the subtitle only adds the type when a category names it.
+  const subtitle = [
+    category ? BUDGET_TYPE_LABELS[budget.target.type] : null,
+    BUDGET_PERIOD_LABELS[budget.period],
+    budget.carryoverWindow === null
+      ? "unspent rolls over indefinitely"
+      : budget.carryoverWindow > 1
+        ? `unspent rolls over ${budget.carryoverWindow} periods`
+        : "unspent resets each period",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <SidebarInset className="min-w-0">
@@ -101,14 +111,7 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
           )}
           <div>
             <h1 className="text-lg font-medium">{label}</h1>
-            <p className="text-sm text-muted-foreground">
-              {targetDescription} · {BUDGET_PERIOD_LABELS[budget.period]}
-              {budget.carryoverWindow === null
-                ? " · unspent rolls over indefinitely"
-                : budget.carryoverWindow > 1
-                  ? ` · unspent rolls over ${budget.carryoverWindow} periods`
-                  : " · unspent resets each period"}
-            </p>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
           <div className="flex-1" />
           {row && (
