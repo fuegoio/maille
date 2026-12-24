@@ -106,6 +106,7 @@ export function TransactionsTable({
               amount: t.amount,
               direction: t.direction,
               status: t.activity.status,
+              fundIds: t.fundIds,
             }),
           )
           .every((matched) => matched);

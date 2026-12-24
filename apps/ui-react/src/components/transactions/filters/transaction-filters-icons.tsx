@@ -5,6 +5,7 @@ import {
   Calendar,
   CircleDotDashed,
   DollarSign,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -16,4 +17,5 @@ export const TransactionFilterIcons: Record<
   amount: DollarSign,
   direction: ArrowDownUp,
   status: CircleDotDashed,
+  fund: Wallet,
 };

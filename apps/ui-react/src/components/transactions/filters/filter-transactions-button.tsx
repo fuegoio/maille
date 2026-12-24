@@ -3,7 +3,7 @@ import type { TransactionFilter } from "@maille/core/views";
 import { FilterPicker } from "@/components/shared/filter-picker";
 import { useViews } from "@/stores/views";
 
-import { TRANSACTION_FILTER_FIELDS } from "./transaction-filter-fields";
+import { useTransactionFilterFields } from "./transaction-filter-fields";
 
 interface FilterTransactionsButtonProps {
   /** The store-backed view to filter; ignored when filters is provided. */
@@ -22,6 +22,7 @@ export function FilterTransactionsButton({
   variant = "default",
   className,
 }: FilterTransactionsButtonProps) {
+  const fields = useTransactionFilterFields();
   const storeView = useViews((state) =>
     viewId === undefined ? undefined : state.getTransactionView(viewId),
   );
@@ -39,7 +40,7 @@ export function FilterTransactionsButton({
 
   return (
     <FilterPicker
-      fields={TRANSACTION_FILTER_FIELDS}
+      fields={fields}
       filters={currentFilters}
       onFiltersChange={setFilters}
       variant={variant}

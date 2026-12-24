@@ -94,6 +94,12 @@ export type TransactionFilter =
       field: "status";
       operator: "is any of" | "is not";
       value?: string[];
+    }
+  | {
+      field: "fund";
+      operator: "is any of" | "is not";
+      /** Fund ids; "untracked" is the Untracked sentinel (null fund). */
+      value?: string[];
     };
 
 /** The transactions view's filterable fields, in menu order. */
@@ -105,6 +111,7 @@ export const TransactionFilterFields: {
   { value: "amount", text: "Amount" },
   { value: "direction", text: "Direction" },
   { value: "status", text: "Status" },
+  { value: "fund", text: "Fund" },
 ];
 
 /** A view's settings and filters; the resource decides the filter shape. */

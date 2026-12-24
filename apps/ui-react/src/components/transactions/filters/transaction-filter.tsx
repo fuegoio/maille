@@ -2,7 +2,7 @@ import type { TransactionFilter } from "@maille/core/views";
 
 import { FilterChip } from "@/components/shared/filter-chip";
 
-import { TRANSACTION_FILTER_FIELDS } from "./transaction-filter-fields";
+import { useTransactionFilterFields } from "./transaction-filter-fields";
 
 interface TransactionFilterProps {
   modelValue: TransactionFilter;
@@ -15,7 +15,7 @@ export function TransactionFilter({
   onUpdateModelValue,
   onDelete,
 }: TransactionFilterProps) {
-  const fields = TRANSACTION_FILTER_FIELDS;
+  const fields = useTransactionFilterFields();
   const field = fields.find((entry) => entry.value === modelValue.field);
   if (!field) return null;
   return (

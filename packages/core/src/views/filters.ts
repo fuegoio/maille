@@ -9,6 +9,8 @@ export type TransactionFilterRow = {
   /** "zero" is a transfer inside the balance sheet; no direction filter matches it. */
   direction: "in" | "out" | "zero";
   status: string;
+  /** Every fund the row touches on the view's side; null is Untracked. */
+  fundIds: (string | null)[];
 };
 
 /** The presets a date filter's value can hold, shared with activities. */
@@ -113,6 +115,15 @@ export function verifyTransactionFilter(
       return filter.value.length > 0 ? filter.value.includes(row.status) : true;
     }
     return filter.value.length > 0 ? !filter.value.includes(row.status) : true;
+  }
+
+  if (filter.field === "fund") {
+    const values = filter.value ?? [];
+    if (values.length === 0) return true;
+    // "untracked" is the sentinel for a null fund side.
+    const rowFunds = row.fundIds.map((id) => id ?? "untracked");
+    const matches = rowFunds.some((id) => values.includes(id));
+    return filter.operator === "is any of" ? matches : !matches;
   }
 
   return true;
