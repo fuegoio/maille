@@ -8,6 +8,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarRail,
 } from "@/components/ui/sidebar";
 import {
   AccountIcon,
@@ -145,6 +146,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           onClose={() => setCalculatorOpen(false)}
         />
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }
