@@ -86,17 +86,17 @@
 [data-slot="sidebar-inset"]:has(
   [data-slot="summary-panel-marker"][data-state="open"][data-width="md"]
 ) {
-  margin-right: calc(26rem + 1.5rem);
+  margin-right: calc(26rem + 1.25rem);
 }
 
 [data-slot="sidebar-inset"]:has(
   [data-slot="summary-panel-marker"][data-state="open"][data-width="lg"]
 ) {
-  margin-right: calc(32rem + 1.5rem);
+  margin-right: calc(32rem + 1.25rem);
 }
 
 [data-slot="sidebar-inset"]:has(
   [data-slot="summary-panel-marker"][data-state="closed"]
 ) {
-  margin-right: calc(2.25rem + 1.5rem);
+  margin-right: calc(2.25rem + 1.25rem);
 }

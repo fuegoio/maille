@@ -55,11 +55,11 @@ export function SummaryPanel({
           data-slot="summary-panel"
           aria-label={title}
           className={cn(
-            "fixed top-3 right-3 bottom-3 z-40 flex min-h-0 flex-col overflow-hidden rounded-xl border bg-popover shadow-md ring-1 ring-foreground/10 transition-[width] duration-150 ease-out motion-reduce:transition-none",
+            "fixed top-2 right-2 bottom-2 z-40 flex min-h-0 flex-col overflow-hidden rounded-xl border bg-popover shadow-md ring-1 ring-foreground/10 transition-[width] duration-150 ease-out motion-reduce:transition-none",
             open
               ? width === "md"
-                ? "w-[calc(100%-1.5rem)] min-[61rem]:w-[26rem]"
-                : "w-[calc(100%-1.5rem)] min-[61rem]:w-[32rem]"
+                ? "w-[calc(100%-1rem)] min-[61rem]:w-[26rem]"
+                : "w-[calc(100%-1rem)] min-[61rem]:w-[32rem]"
               : "w-9",
           )}
         >
