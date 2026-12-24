@@ -21,16 +21,16 @@ colors:
   chart-5: "#11371b"
   sidebar: "#f1f5f1"
   # Dark theme
-  background-dark: "#101210"
+  background-dark: "#0c0e0c"
   foreground-dark: "#eff3ef"
-  card-dark: "#151715"
+  card-dark: "#1a1c1a"
   primary-dark: "#63a471" # Ledger Green, dark theme
-  secondary-dark: "#202620"
-  muted-dark: "#202620"
+  secondary-dark: "#272a27"
+  muted-dark: "#272a27"
   muted-foreground-dark: "#b2bab2"
   destructive-dark: "#f3625d"
   border-dark: "#eff3ef24"
-  sidebar-dark: "#121412"
+  sidebar-dark: "#111311"
 typography:
   display:
     fontFamily: "Source Serif 4 Variable, Georgia, serif"
@@ -154,10 +154,10 @@ The palette is a near-monochrome, green-tinted neutral ramp with one saturated v
 
 ### Neutral
 
-- **Background** (light `oklch(0.985 0.004 145)`; dark `oklch(0.18 0.005 145)`): subtly green-tinted app canvas. Dark neutrals carry only a whisper of chroma (≤0.008) so the dark theme reads as neutral graphite with green reserved for accents, not a green-washed surface.
-- **Card / Popover** (light `oklch(0.995 0.002 145)`; dark `oklch(0.2 0.005 145)`, popover slightly lifted at `oklch(0.22 0.006 145)`): raised surfaces.
+- **Background** (light `oklch(0.985 0.004 145)`; dark `oklch(0.16 0.005 145)`): subtly green-tinted app canvas. Dark neutrals carry only a whisper of chroma (≤0.008) so the dark theme reads as neutral graphite with green reserved for accents, not a green-washed surface.
+- **Card / Popover** (light `oklch(0.995 0.002 145)`; dark `oklch(0.225 0.005 145)`, popover lifted further at `oklch(0.25 0.006 145)`): raised surfaces. Dark mode carries elevation as *lightness steps*, not shadows (which do nothing on near-black): canvas 0.16 → sidebar 0.185 → card 0.225 → popover 0.25 → muted/secondary 0.28 → accent 0.32. Each layer is a visible step above the one below, so surfaces never collapse into one flat plane.
 - **Foreground** (light `oklch(0.18 0.012 145)`; dark `oklch(0.96 0.006 145)`): warm-black body text.
-- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.26 0.006 145)`) with **Muted Foreground** (light `oklch(0.42 0.02 145)`; dark `oklch(0.78 0.008 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA with margin (≈8:1 light, ≈9:1 dark on the canvas) — muted text stays readable at label sizes.
+- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.28 0.006 145)`) with **Muted Foreground** (light `oklch(0.42 0.02 145)`; dark `oklch(0.78 0.008 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA with margin (≈8:1 light, ≈6.5:1 dark on the card) — muted text stays readable at label sizes.
 - **Border** (light `oklch(0.86 0.012 145)`; dark `oklch(0.96 0.006 145 / 14%)`): the 1px ruled line — the most important mark in the system.
 
 ### Semantic
