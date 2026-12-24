@@ -48,11 +48,6 @@ const data = {
         },
       ],
     },
-    {
-      title: "Budgets",
-      url: "/budgets",
-      icon: BudgetIcon,
-    },
   ],
   navLinks: [
     {
@@ -98,6 +93,11 @@ const data = {
       title: "Projects",
       url: "/projects",
       icon: ProjectIcon,
+    },
+    {
+      title: "Budgets",
+      url: "/budgets",
+      icon: BudgetIcon,
     },
   ],
 };
