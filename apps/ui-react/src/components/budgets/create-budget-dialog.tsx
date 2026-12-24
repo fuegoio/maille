@@ -15,6 +15,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -23,8 +24,12 @@ import {
 import {
   Field,
   FieldContent,
+  FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -102,6 +107,13 @@ export function CreateBudgetDialog({
 
   const carryoverMode = watch("carryoverMode");
   const startDate = watch("startDate");
+  const watchedType = watch("type");
+  const watchedCategory = watch("category");
+
+  // The name the budget will take when the name field stays empty.
+  const derivedName =
+    categories.find((c) => c.id === watchedCategory)?.name ??
+    BUDGET_TYPE_LABELS[watchedType as ActivityType];
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -185,259 +197,307 @@ export function CreateBudgetDialog({
       >
         <DialogHeader>
           <DialogTitle>New budget</DialogTitle>
+          <DialogDescription>
+            Progress derives from your activities — a budget never books into
+            the ledger.
+          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Field>
-            <FieldLabel>Name (optional)</FieldLabel>
-            <FieldContent>
-              <Controller
-                name="name"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    placeholder="Derived from the target when empty"
-                  />
-                )}
-              />
-            </FieldContent>
-          </Field>
-
-          <div className="flex gap-4">
-            <Field className="flex-1">
-              <FieldLabel>Type</FieldLabel>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Name (optional)</FieldLabel>
               <FieldContent>
                 <Controller
-                  name="type"
+                  name="name"
                   control={control}
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(ActivityTypes).map((type) => (
-                          <SelectItem key={type} value={type}>
-                            <div
-                              className={cn(
-                                "mr-2 h-3 w-3 shrink-0 rounded-full",
-                                ACTIVITY_TYPES_COLOR[type],
-                              )}
-                            />
-                            <div className="text-sm font-medium">
-                              {BUDGET_TYPE_LABELS[type]}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Input {...field} placeholder={derivedName} />
                   )}
                 />
+                <FieldDescription>
+                  Leave empty to name the budget after its target.
+                </FieldDescription>
               </FieldContent>
             </Field>
 
-            <Field className="flex-1">
-              <FieldLabel>Category (optional)</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="category"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? "whole-type"}
-                      onValueChange={(value) =>
-                        field.onChange(value === "whole-type" ? null : value)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="whole-type">
-                          <div className="text-sm font-medium">Whole type</div>
-                        </SelectItem>
-                        {categories.map((category) => (
-                          <SelectItem key={category.id} value={category.id}>
-                            <EntityIcon
-                              value={category.emoji}
-                              color={category.color}
-                              className="mr-1"
-                            />
-                            <span>{category.name}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FieldContent>
-            </Field>
-          </div>
+            <FieldSet>
+              <FieldLegend variant="label" className="text-muted-foreground">
+                Target
+              </FieldLegend>
+              <div className="flex gap-4">
+                <Field className="flex-1">
+                  <FieldLabel>Type</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="type"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.values(ActivityTypes).map((type) => (
+                              <SelectItem key={type} value={type}>
+                                <div
+                                  className={cn(
+                                    "mr-2 h-3 w-3 shrink-0 rounded-full",
+                                    ACTIVITY_TYPES_COLOR[type],
+                                  )}
+                                />
+                                <div className="text-sm font-medium">
+                                  {BUDGET_TYPE_LABELS[type]}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </FieldContent>
+                </Field>
 
-          <div className="flex gap-4">
-            <Field className="flex-1">
-              <FieldLabel>Period</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="period"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(BUDGET_PERIOD_LABELS).map(
-                          ([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                              <div className="text-sm font-medium">{label}</div>
+                <Field className="flex-1">
+                  <FieldLabel>Category (optional)</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="category"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value ?? "whole-type"}
+                          onValueChange={(value) =>
+                            field.onChange(
+                              value === "whole-type" ? null : value,
+                            )
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="whole-type">
+                              <div className="text-sm font-medium">
+                                Whole type
+                              </div>
                             </SelectItem>
-                          ),
+                            {categories.map((category) => (
+                              <SelectItem key={category.id} value={category.id}>
+                                <EntityIcon
+                                  value={category.emoji}
+                                  color={category.color}
+                                  className="mr-1"
+                                />
+                                <span>{category.name}</span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FieldDescription>
+                      Watch a single category or the whole type.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </div>
+            </FieldSet>
+
+            <FieldSet>
+              <FieldLegend variant="label" className="text-muted-foreground">
+                Schedule
+              </FieldLegend>
+              <div className="flex gap-4">
+                <Field className="flex-1">
+                  <FieldLabel>Period</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="period"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(BUDGET_PERIOD_LABELS).map(
+                              ([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  <div className="text-sm font-medium">
+                                    {label}
+                                  </div>
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </FieldContent>
+                </Field>
+
+                <Field className="flex-1">
+                  <FieldLabel>Unspent allowance</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="carryoverMode"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="reset">
+                              <div className="text-sm font-medium">
+                                Resets each period
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="rolling">
+                              <div className="text-sm font-medium">
+                                Rolls over N periods
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="forever">
+                              <div className="text-sm font-medium">
+                                Rolls over indefinitely
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </FieldContent>
+                </Field>
+
+                {carryoverMode === "rolling" && (
+                  <Field className="w-24" data-invalid={!!errors.rollingWindow}>
+                    <FieldLabel>Periods</FieldLabel>
+                    <FieldContent>
+                      <Controller
+                        name="rollingWindow"
+                        control={control}
+                        render={({ field }) => (
+                          <Input
+                            type="number"
+                            min={1}
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(Number(e.target.value))
+                            }
+                          />
                         )}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FieldContent>
-            </Field>
-
-            <Field className="flex-1">
-              <FieldLabel>Unspent allowance</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="carryoverMode"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="reset">
-                          <div className="text-sm font-medium">
-                            Resets each period
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="rolling">
-                          <div className="text-sm font-medium">
-                            Rolls over N periods
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="forever">
-                          <div className="text-sm font-medium">
-                            Rolls over indefinitely
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FieldContent>
-            </Field>
-
-            {carryoverMode === "rolling" && (
-              <Field className="w-24">
-                <FieldLabel>Periods</FieldLabel>
-                <FieldContent>
-                  <Controller
-                    name="rollingWindow"
-                    control={control}
-                    render={({ field }) => (
-                      <Input
-                        type="number"
-                        min={1}
-                        {...field}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
                       />
-                    )}
-                  />
-                </FieldContent>
-              </Field>
-            )}
-          </div>
+                      <FieldError errors={[errors.rollingWindow]} />
+                    </FieldContent>
+                  </Field>
+                )}
+              </div>
 
-          <div className="flex gap-4">
-            <Field className="flex-1">
-              <FieldLabel>Start date</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="startDate"
-                  control={control}
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value}
-                      onChange={(date) => {
-                        field.onChange(date);
-                        // Keep the first amount step aligned with the start
-                        // date until the user picks an effective date of
-                        // their own.
-                        if (date && !dirtyFields.effectiveFrom) {
-                          setValue("effectiveFrom", date);
-                        }
-                      }}
-                      className="w-full"
+              <div className="flex gap-4">
+                <Field className="flex-1">
+                  <FieldLabel>Start date</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="startDate"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          value={field.value}
+                          onChange={(date) => {
+                            field.onChange(date);
+                            // Keep the first amount step aligned with the
+                            // start date until the user picks an effective
+                            // date of their own.
+                            if (date && !dirtyFields.effectiveFrom) {
+                              setValue("effectiveFrom", date);
+                            }
+                          }}
+                          className="w-full"
+                        />
+                      )}
                     />
-                  )}
-                />
-              </FieldContent>
-            </Field>
+                  </FieldContent>
+                </Field>
 
-            <Field className="flex-1">
-              <FieldLabel>End date (optional)</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="endDate"
-                  control={control}
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value ?? undefined}
-                      onChange={(date) => field.onChange(date ?? null)}
-                      className="w-full"
-                      fromDate={startDate}
+                <Field className="flex-1" data-invalid={!!errors.endDate}>
+                  <FieldLabel>End date (optional)</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="endDate"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          value={field.value ?? undefined}
+                          onChange={(date) => field.onChange(date ?? null)}
+                          className="w-full"
+                          fromDate={startDate}
+                        />
+                      )}
                     />
-                  )}
-                />
-                <FieldError errors={[errors.endDate]} />
-              </FieldContent>
-            </Field>
-          </div>
+                    <FieldError errors={[errors.endDate]} />
+                  </FieldContent>
+                </Field>
+              </div>
+            </FieldSet>
 
-          <div className="flex gap-4">
-            <Field className="flex-1">
-              <FieldLabel>Amount per period</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="amount"
-                  control={control}
-                  render={({ field }) => (
-                    <AmountInput
-                      value={field.value}
-                      onChange={(value) => field.onChange(value ?? 0)}
-                      mode="field"
+            <FieldSet>
+              <FieldLegend variant="label" className="text-muted-foreground">
+                Allowance
+              </FieldLegend>
+              <div className="flex gap-4">
+                <Field className="flex-1">
+                  <FieldLabel>Amount per period</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="amount"
+                      control={control}
+                      render={({ field }) => (
+                        <AmountInput
+                          value={field.value}
+                          onChange={(value) => field.onChange(value ?? 0)}
+                          mode="field"
+                        />
+                      )}
                     />
-                  )}
-                />
-              </FieldContent>
-            </Field>
+                    <FieldDescription>
+                      Granted at the start of each period.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
 
-            <Field className="flex-1">
-              <FieldLabel>Effective from</FieldLabel>
-              <FieldContent>
-                <Controller
-                  name="effectiveFrom"
-                  control={control}
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value}
-                      onChange={(date) => date && field.onChange(date)}
-                      className="w-full"
+                <Field className="flex-1">
+                  <FieldLabel>Effective from</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      name="effectiveFrom"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          value={field.value}
+                          onChange={(date) => date && field.onChange(date)}
+                          className="w-full"
+                        />
+                      )}
                     />
-                  )}
-                />
-              </FieldContent>
-            </Field>
-          </div>
+                    <FieldDescription>
+                      When the first amount step takes effect.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </div>
+            </FieldSet>
+          </FieldGroup>
 
           <DialogFooter>
             <DialogClose asChild>
