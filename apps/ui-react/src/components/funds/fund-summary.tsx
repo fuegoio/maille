@@ -354,7 +354,7 @@ export function FundSummary({
     views: { label: "Balance" },
     balance: {
       label: "Balance",
-      color: "var(--color-primary)",
+      color: "var(--color-foreground)",
     },
   } satisfies ChartConfig;
 

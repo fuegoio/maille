@@ -149,7 +149,7 @@ The palette is a near-monochrome, green-tinted neutral ramp with one saturated v
 
 ### Primary
 
-- **Ledger Green** (light `oklch(0.46 0.105 150)` / `#226837`; dark `oklch(0.66 0.1 150)` / `#63a471`): the single action color. Primary buttons, active navigation, focus rings, selection, and balance charts. Used on well under 10% of any screen — its rarity is what makes it legible. The dark value is deepened from the light one so fills stay quiet against the dark canvas (button text and icon uses both keep ≥6:1 contrast).
+- **Ledger Green** (light `oklch(0.46 0.105 150)` / `#226837`; dark `oklch(0.66 0.1 150)` / `#63a471`): the single action color. Primary buttons, active navigation, focus rings, selection. Used on well under 10% of any screen — its rarity is what makes it legible. The dark value is deepened from the light one so fills stay quiet against the dark canvas (button text and icon uses both keep ≥6:1 contrast). Balance is never green: balance figures and balance charts render in neutral ink (`--color-foreground`) — green is reserved for actions and semantic flows (revenue/expense), so a green line always means something.
 - **Ledger Green Foreground** (light `oklch(0.985 0.004 145)` / `#f8fbf8`; dark `oklch(0.18 0.012 145)` / `#0e130e`): text on Ledger Green fills.
 
 ### Neutral

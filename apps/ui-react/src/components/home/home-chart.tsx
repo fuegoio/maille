@@ -130,7 +130,7 @@ export function HomeChart({
             : "Expense",
       color:
         activeChart === "balance"
-          ? "var(--color-primary)"
+          ? "var(--color-foreground)"
           : (ACTIVITY_TYPES_CHART_COLOR[activeChart] ?? "var(--color-primary)"),
     },
   } satisfies ChartConfig;

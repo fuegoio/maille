@@ -44,7 +44,7 @@ export function HomeKpis({
       id: "balance",
       name: "Balance",
       icon: ArrowRight,
-      color: "var(--color-primary)",
+      color: "var(--color-foreground)",
     },
     {
       id: "revenue",
