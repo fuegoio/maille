@@ -123,7 +123,7 @@ function RouteComponent() {
       title="Authorize access"
       description={`${clientName} wants to access your Maille ledger.`}
     >
-      <div className="space-y-6">
+      <div className="space-y-4">
         <dl className="-mt-2 divide-y border-b text-sm">
           <div className="flex items-baseline justify-between gap-4 py-2.5">
             <dt className="text-muted-foreground">Application</dt>

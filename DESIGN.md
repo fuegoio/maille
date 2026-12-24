@@ -87,20 +87,20 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
-    rounded: "{rounded.md}"
-    height: "36px"
+    rounded: "{rounded.lg}"
+    height: "32px"
     padding: "0 16px"
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.md}"
-    height: "36px"
+    rounded: "{rounded.lg}"
+    height: "32px"
     padding: "0 16px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.md}"
-    height: "36px"
+    rounded: "{rounded.lg}"
+    height: "32px"
     padding: "0 16px"
   card:
     backgroundColor: "{colors.card}"
@@ -110,8 +110,8 @@ components:
   input:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.md}"
-    height: "36px"
+    rounded: "{rounded.lg}"
+    height: "32px"
     padding: "0 12px"
   popover:
     backgroundColor: "{colors.card}"
@@ -185,7 +185,8 @@ Source Serif 4 is the editorial voice inside the product: use it for static head
 ### Hierarchy
 
 - **Brand Display** (400, 2.25rem–4.5rem, lh 0.95–1, Source Serif 4): authentication and brand statements only.
-- **Headline** (400, 1.5rem, lh 1, Source Serif 4): authentication, summary-panel titles, static detail-section titles, and major analytical headings. Dialog headers and editable entity names remain Geist.
+- **Headline** (400, 1.5rem, lh 1, Source Serif 4): authentication, static detail-section titles, and major analytical headings. Dialog headers and editable entity names remain Geist.
+- **Section** (400, 1.125rem, lh 1, Source Serif 4): summary-panel titles and static analytical section titles.
 - **Title** (600, 1.25rem, lh 1): task-oriented section headers and page subtitles (e.g. "New fund").
 - **Body** (400, 0.9375rem, lh 1.5): primary reading size. Longest prose stays within 65–75ch.
 - **Label / table text** (400–500, 0.8125rem–0.875rem, lh 1): table rows, form labels, metadata — the workhorse register of the app. Table headers use `text-xs font-medium text-muted-foreground`.
@@ -199,7 +200,7 @@ Source Serif 4 is the editorial voice inside the product: use it for static head
 
 ## 4. Elevation
 
-Ambient depth: floating layers cast soft shadows (`shadow-md` for popovers and dropdowns, `shadow-lg`/`shadow-xl` for dialogs and command palettes) combined with a `ring-1 ring-foreground/10` hairline so edges stay crisp on both themes. In-page surfaces (table rows, cards in content flow) stay flat with hairline borders; hover states tint the background (`hover:bg-muted/50`) rather than lifting. Dialogs get `backdrop-blur`-free dimmed scrim; keep it that way — blur glass is an anti-reference.
+Ambient depth: floating layers cast soft shadows (`shadow-md` for popovers and dropdowns, `shadow-lg`/`shadow-xl` for dialogs and command palettes) combined with a `ring-1 ring-foreground/10` hairline so edges stay crisp on both themes. In-page surfaces (table rows, cards in content flow) stay flat with hairline borders; hover states tint the background (`hover:bg-accent/60` on ledger rows via the shared `ledgerRowClassName`, `hover:bg-muted/50` on secondary surfaces) rather than lifting. Dialogs get `backdrop-blur`-free dimmed scrim; keep it that way — blur glass is an anti-reference.
 
 ### Shadow Vocabulary
 
@@ -217,7 +218,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Buttons
 
-- **Shape:** rounded `{rounded.md}` (2px), height 36px (`size-sm` 32px, `size-icon-xs` 28px for table row actions).
+- **Shape:** rounded `{rounded.lg}` (4px). Heights: default 32px (`h-8`), `lg` 36px (`h-9`, page-level primary actions), `sm` 28px, `xs` 24px; icon buttons from `size-8` down to `icon-xs` `size-6` for table row actions.
 - **Primary:** Ledger Green fill, high-contrast foreground, `gap-2` icon+label.
 - **Hover:** primary darkens slightly (default shadcn `hover:opacity-90` treatment); ghost/outline use `hover:bg-muted/50`.
 - **Secondary / Outline:** `border` hairline + transparent bg; **Ghost:** transparent, text-only, used in table rows where hover reveals actions (`opacity-0 group-hover:opacity-100`).
@@ -237,20 +238,20 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Inputs / Fields
 
-- **Style:** transparent bg, 1px `--input` hairline, rounded `{rounded.md}`, height 36px.
-- **Focus:** `ring` 1px at 2px offset (shadcn default), duration-100.
+- **Style:** transparent bg (dark theme: `bg-input/30`), 1px `--input` hairline, rounded `{rounded.lg}`, height 32px (`h-8`).
+- **Focus:** `focus-visible:border-ring` plus a 3px `ring-ring/50` halo, duration-100.
 - **Amount input:** monospace, right-aligned in tables (`mode="cell"`), plain field in dialogs (`mode="field"`), with popover calculator support.
 - **Error:** `border-destructive` hairline + `FieldError` text below; no red fills.
 
 ### Navigation
 
 - **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. Triggers collapse on mobile.
-- **Header strip:** `h-8 border-b bg-muted/50 text-xs font-medium text-muted-foreground` column header row above tables — the ledger's ruled header.
-- **Page header:** `h-12 border-b` with breadcrumb left, actions right (primary action last, Ledger Green).
+- **Header strip:** `h-8 border-b bg-muted/35 text-xs font-medium text-muted-foreground` column header row above tables — the ledger's ruled header.
+- **Page header:** `h-12 border-b bg-card` with breadcrumb left, actions right (primary action last, Ledger Green).
 
 ### Tables (the primary component)
 
-- **Rows:** `h-12 border-b px-6 hover:bg-muted/50 cursor-pointer`, full-row click navigation.
+- **Rows:** `border-b px-4 sm:px-6` with `hover:bg-accent/60` (the shared `ledgerRowClassName`), full-row click navigation. Height follows density: `h-12` on foundation lists, `h-10` in the dense daily-loop tables, `h-9` in compact overviews.
 - **Column headers:** the header strip above (The Quiet Header Rule).
 - **Numbers:** monospaced, right-aligned, fixed-width columns (`w-32 text-right`).
 - **Row actions:** ghost icon buttons revealed on hover, right-aligned.
@@ -259,10 +260,12 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 ### Status
 
 - Activity status and reconciliation state render as quiet text or small marks, consistent per state across every surface (scheduled / incomplete / completed). Never invent a new visual per screen.
+- **Status icon vocabulary:** `CircleDashed` muted (scheduled), `CircleDotDashed` `text-warning` (incomplete), `CircleCheck` `text-primary` (completed) — identical on every surface.
+- **Mark vocabulary:** entity type marks are small dots (`rounded-full`) for account and activity types, `rounded-sm` squares for funds. Direction dots use the `activity-revenue` / `activity-expense` tokens; neutral transfers use `bg-muted-foreground/40`. Status is never a filled Ledger Green badge — active filter counts and shared states carry a small `bg-primary` dot instead.
 
 ### Charts
 
-- Treat charts as ruled analytical surfaces: fine gridlines, monospaced labels, square tooltips, and no decorative shadows.
+- Treat charts as ruled analytical surfaces: fine dashed gridlines (`strokeDasharray "2 3"`), monospaced labels, square tooltips, and no decorative shadows.
 - Cumulative balances use thin step lines because ledger values change at discrete transactions. Daily flows remain narrow bars.
 - Chart motion is disabled; interaction feedback comes from the cursor, active point, and metric controls.
 
@@ -277,8 +280,8 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 - Use Ledger Green only for primary actions, active state, selection, and balance charts.
 - Right-align every amount in monospace; align totals under their columns.
-- Structure with 1px hairlines; tint on hover (`bg-muted/50`), never fill to group.
-- Keep dialogs compact; forms stack vertically with `space-y-4` and 16px gaps.
+- Structure with 1px hairlines; tint on hover (`bg-accent/60` on ledger rows, `bg-muted/50` elsewhere), never fill to group.
+- Keep dialogs compact; forms stack vertically with `space-y-4` (`FieldGroup` stacks at 20px gaps).
 - Respect `prefers-reduced-motion` — provide crossfades or instant transitions for every animation (`tw-animate-css` defaults cover this).
 - Design the empty state for every list (funds, projects, accounts) with one clear CTA.
 - Keep both themes passing AA; check muted foreground on tinted backgrounds before shipping.

@@ -396,13 +396,13 @@ export function MovementPage({ movementId }: MovementPageProps) {
                   value={movement.name}
                   onCommit={(name) => handleUpdateMovement({ name })}
                   placeholder="Movement name"
-                  className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-3xl font-semibold md:text-3xl dark:bg-transparent"
+                  className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-2xl font-semibold dark:bg-transparent"
                 />
                 <AmountInput
                   value={movement.amount}
                   onChange={(amount) => handleUpdateMovement({ amount })}
                   mode="field"
-                  className="h-auto shrink-0 border-0 bg-transparent px-0 py-0.5 text-2xl leading-snug font-semibold dark:bg-transparent dark:hover:bg-transparent"
+                  className="h-auto shrink-0 border-0 bg-transparent px-0 py-0.5 text-base leading-snug font-medium dark:bg-transparent dark:hover:bg-transparent"
                 />
               </div>
 
@@ -433,7 +433,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
                 </div>
               </div>
 
-              <div className="mt-4 mb-2 rounded border bg-muted/50">
+              <div className="mt-4 mb-2 rounded border">
                 {movementActivities.length === 0 ? (
                   <div className="flex items-center justify-center py-4 text-xs text-muted-foreground">
                     No activity linked to this movement yet.
@@ -457,7 +457,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
                         to="/activities/$id"
                         params={{ id: activity.id }}
                         className={cn(
-                          "group flex h-10 cursor-pointer items-center gap-2 px-4 text-sm transition-colors hover:bg-muted",
+                          "group flex h-10 cursor-pointer items-center gap-2 px-4 text-sm transition-colors hover:bg-muted/50",
                           index !== movementActivities.length - 1 && "border-b",
                         )}
                       >
@@ -537,7 +537,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
 
                           {project && (
                             <>
-                              <div className="mx-3 h-4 w-px bg-muted-foreground" />
+                              <div className="mx-3 h-4 w-px bg-border" />
                               <Badge
                                 variant="secondary"
                                 asChild

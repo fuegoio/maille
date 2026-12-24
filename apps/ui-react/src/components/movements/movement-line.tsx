@@ -105,7 +105,10 @@ export function MovementLine({
         <AmountPairsValue
           pairs={[
             {
-              dot: movement.amount > 0 ? "bg-green-400" : "bg-red-400",
+              dot:
+                movement.amount > 0
+                  ? "bg-activity-revenue"
+                  : "bg-activity-expense",
               amount: movement.amount,
             },
           ]}

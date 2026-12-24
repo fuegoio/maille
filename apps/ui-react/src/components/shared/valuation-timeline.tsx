@@ -176,7 +176,7 @@ export function ValuationTimeline({
         </ChartContainer>
       )}
 
-      <div className="mt-4 mb-2 rounded border bg-muted/50">
+      <div className="mt-4 mb-2 rounded border">
         {points.length === 0 ? (
           <div className="flex items-center justify-center py-4 text-xs text-muted-foreground">
             {emptyText}
@@ -186,7 +186,7 @@ export function ValuationTimeline({
             <div
               key={point.id}
               className={cn(
-                "group flex h-10 items-center gap-4 px-4 text-sm transition-colors hover:bg-muted",
+                "group flex h-10 items-center gap-4 px-4 text-sm transition-colors hover:bg-muted/50",
                 index !== points.length - 1 && "border-b",
               )}
             >

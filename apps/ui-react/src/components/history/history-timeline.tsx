@@ -91,7 +91,9 @@ function ChangeValue({
   }
   if (field === "amount") {
     return (
-      <span className={cn("font-mono tabular-nums", className)}>
+      <span
+        className={cn("font-mono whitespace-nowrap tabular-nums", className)}
+      >
         {currencyFormatter.format(Number(value))}
       </span>
     );

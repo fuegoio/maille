@@ -272,11 +272,11 @@ export function SelectionBar({
           transition={{
             duration: 0.12,
             type: "keyframes",
-            ease: "easeInOut",
+            ease: "easeOut",
           }}
           className="fixed right-0 bottom-5 left-0 z-40 flex justify-center"
         >
-          <div className="flex items-center gap-2 rounded bg-muted p-2 shadow-xl">
+          <div className="flex items-center gap-2 rounded bg-muted p-2 shadow-xl ring-1 ring-foreground/10">
             <Button
               variant="outline"
               size="sm"
@@ -286,7 +286,7 @@ export function SelectionBar({
               <span>{selectedIds.length} selected</span>
               <X className="h-4 w-4" />
             </Button>
-            <div className="border-primary-800 h-5 w-[1px] border-r" />
+            <div className="h-5 w-px bg-border" />
 
             <Button
               variant="default"
@@ -458,11 +458,11 @@ function InputDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 pt-[20vh] dark:bg-black/60"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm rounded-lg border bg-popover p-4 shadow-lg"
+        className="w-full max-w-sm rounded-lg border bg-popover p-4 shadow-lg ring-1 ring-foreground/10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-2 text-sm font-medium">{title}</div>

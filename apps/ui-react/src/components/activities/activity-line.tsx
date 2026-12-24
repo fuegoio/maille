@@ -217,7 +217,7 @@ export function ActivityLine({
             !hideProject &&
             getProjectById(activity.project) && (
               <>
-                <div className="mx-3 h-4 w-px bg-muted-foreground" />
+                <div className="mx-3 h-4 w-px bg-border" />
                 <Badge
                   variant="secondary"
                   asChild

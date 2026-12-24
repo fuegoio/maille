@@ -96,7 +96,7 @@ export function TableGroupHeader({
           </>
         )}
         {marker && <GroupMarker marker={marker} />}
-        <div className="min-w-0 truncate font-medium text-foreground">
+        <div className="min-w-0 truncate font-medium text-muted-foreground">
           <span className="sm:hidden">{shortLabel}</span>
           <span className="hidden sm:inline">{label}</span>
         </div>

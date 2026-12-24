@@ -4,7 +4,6 @@ import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 
 import { RollingAmount } from "@/components/ui/rolling-amount";
-import { cn } from "@/lib/utils";
 import { useAccounts } from "@/stores/accounts";
 import { useActivities } from "@/stores/activities";
 import { useAuth } from "@/stores/auth";
@@ -20,8 +19,6 @@ interface KpiSpec {
   name: string;
   icon: typeof ArrowRight;
   color: string;
-  /** The direction in which a change reads as good news. */
-  goodDirection: "up" | "down";
 }
 
 /**
@@ -48,21 +45,18 @@ export function HomeKpis({
       name: "Balance",
       icon: ArrowRight,
       color: "var(--color-primary)",
-      goodDirection: "up",
     },
     {
       id: "revenue",
       name: "Revenue",
       icon: TrendingUp,
       color: "var(--color-activity-revenue)",
-      goodDirection: "up",
     },
     {
       id: "expense",
       name: "Expense",
       icon: TrendingDown,
       color: "var(--color-activity-expense)",
-      goodDirection: "down",
     },
   ];
 
@@ -134,7 +128,6 @@ export function HomeKpis({
         const previous = kpiPrevious(kpi.id);
         const delta = value - previous;
         const hasChange = value !== 0 || previous !== 0;
-        const good = kpi.goodDirection === "up" ? delta >= 0 : delta <= 0;
         const percent = previous !== 0 ? (delta / previous) * 100 : null;
 
         return (
@@ -144,10 +137,8 @@ export function HomeKpis({
             aria-pressed={active}
             data-active={active}
             title="Switch the chart to this figure"
-            className="flex min-w-36 flex-1 cursor-pointer flex-col gap-1 border-r px-4 py-3 text-left transition-colors duration-100 last:border-r-0 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset data-[active=true]:bg-muted/35 motion-reduce:transition-none"
-            style={
-              active ? { boxShadow: `inset 0 -2px 0 ${kpi.color}` } : undefined
-            }
+            className="flex min-w-36 flex-1 cursor-pointer flex-col gap-1 border-r border-b px-4 py-3 text-left transition-colors duration-100 last:border-r-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
+            style={{ borderBottomColor: active ? kpi.color : "transparent" }}
             onClick={() => onActiveChartChange(kpi.id)}
           >
             <span className="flex items-center gap-2">
@@ -155,22 +146,16 @@ export function HomeKpis({
                 className="size-3.5 shrink-0"
                 style={{ color: kpi.color }}
               />
-              <span className="font-mono text-xs leading-none tracking-[0.04em] uppercase opacity-70">
+              <span className="text-xs font-medium text-muted-foreground">
                 {kpi.name}
               </span>
             </span>
 
-            <span className="truncate font-mono text-lg leading-none font-semibold tabular-nums">
+            <span className="font-mono text-base leading-none font-semibold whitespace-nowrap tabular-nums">
               <RollingAmount value={value} />
             </span>
 
-            <span
-              className={cn(
-                "flex h-4 items-center gap-1 font-mono text-xs leading-none tabular-nums",
-                !hasChange && "text-muted-foreground",
-                hasChange && (good ? "text-primary" : "text-destructive"),
-              )}
-            >
+            <span className="flex h-4 items-center gap-1 font-mono text-xs leading-none text-muted-foreground tabular-nums">
               {hasChange ? (
                 <>
                   {delta >= 0 ? (

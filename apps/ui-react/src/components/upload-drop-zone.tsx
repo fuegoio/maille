@@ -31,7 +31,7 @@ export function UploadDropZone({ onFile }: UploadDropZoneProps) {
 
   return (
     <div
-      className={`flex flex-col items-center rounded border-2 border-dashed py-4 transition-colors ${
+      className={`flex flex-col items-center rounded border border-dashed py-4 transition-colors ${
         overDrop ? "border-primary bg-primary/5" : "border-muted-foreground/30"
       }`}
       onDrop={handleDropEvent}

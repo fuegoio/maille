@@ -362,7 +362,9 @@ export function FundSummary({
     <div className="w-full">
       <div className="border-b p-6">
         <div className="flex items-center gap-3">
-          <div className="font-semibold">Balance</div>
+          <div className="font-serif text-xl leading-none font-normal tracking-[-0.01em]">
+            Balance
+          </div>
           <div className="flex-1" />
           <span className="font-mono text-muted-foreground">
             <RollingAmount value={balancePrev} />
@@ -487,7 +489,7 @@ export function FundSummary({
                   <div className="ml-2 truncate">{child.name}</div>
                 </div>
                 <div className="flex-1" />
-                <div className="font-mono text-sm">
+                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(childBalances.get(child.id) ?? 0)}
                 </div>
                 <div className="w-0 overflow-hidden text-muted-foreground opacity-0 transition-all duration-200 group-focus-within:w-6 group-focus-within:opacity-100 group-hover:w-6 group-hover:opacity-100">
@@ -561,7 +563,7 @@ export function FundSummary({
                       {ACCOUNT_TYPES_NAME[type]}
                     </div>
                     <div className="flex-1" />
-                    <div className="font-mono text-sm">
+                    <div className="font-mono text-sm whitespace-nowrap tabular-nums">
                       {currencyFormatter.format(total)}
                     </div>
                   </div>

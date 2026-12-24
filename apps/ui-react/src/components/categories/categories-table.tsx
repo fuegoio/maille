@@ -1,14 +1,26 @@
 import { ActivityType } from "@maille/core/activities";
 import { Link } from "@tanstack/react-router";
+import { FolderTree } from "lucide-react";
 import { useMemo } from "react";
 
 import {
   ledgerAmountClassName,
   ledgerRowClassName,
 } from "@/components/shared/ledger-table";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
+
+import { CreateCategoryDialog } from "./create-category-dialog";
 
 export function CategoriesTable() {
   const activityCategories = useActivities((state) => state.activityCategories);
@@ -61,6 +73,29 @@ export function CategoriesTable() {
         0,
       );
   };
+
+  if (sortedCategories.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FolderTree />
+            </EmptyMedia>
+            <EmptyTitle>No categories yet</EmptyTitle>
+            <EmptyDescription>
+              Categories classify your activities; subcategories refine them.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <CreateCategoryDialog>
+              <Button>Create a category</Button>
+            </CreateCategoryDialog>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

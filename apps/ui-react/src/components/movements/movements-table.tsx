@@ -2,6 +2,7 @@ import type { Movement } from "@maille/core/movements";
 import type { ViewConfig as CustomViewConfig } from "@maille/core/views";
 
 import { verifyMovementFilter } from "@maille/core/movements";
+import { ArrowLeftRight } from "lucide-react";
 import * as React from "react";
 
 import { useContextNavigate } from "@/components/navigation/breadcrumbs";
@@ -9,6 +10,13 @@ import { AmountPairsValue } from "@/components/shared/amount-pairs";
 import { EntityContextMenu } from "@/components/shared/entity-actions";
 import { TableGroupHeader } from "@/components/shared/table-group-header";
 import { VirtualLedgerRows } from "@/components/shared/virtual-ledger-rows";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useGroupedRows } from "@/hooks/use-grouped-rows";
 import { useScrollRestoration } from "@/hooks/use-scroll-restoration";
@@ -166,7 +174,7 @@ export function MovementsTable({
                       <AmountPairsValue
                         pairs={[
                           {
-                            dot: "bg-green-400",
+                            dot: "bg-activity-revenue",
                             amount: item.rows.reduce(
                               (sum, movement) =>
                                 sum + Math.max(movement.amount, 0),
@@ -174,7 +182,7 @@ export function MovementsTable({
                             ),
                           },
                           {
-                            dot: "bg-red-400",
+                            dot: "bg-activity-expense",
                             amount: -item.rows.reduce(
                               (sum, movement) =>
                                 sum + Math.min(movement.amount, 0),
@@ -218,11 +226,17 @@ export function MovementsTable({
             />
           </ScrollArea>
         ) : (
-          <div className="flex flex-1 items-center justify-center overflow-hidden">
-            <div className="text-sm text-muted-foreground">
-              No movement found.
-            </div>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ArrowLeftRight />
+              </EmptyMedia>
+              <EmptyTitle>No movement found</EmptyTitle>
+              <EmptyDescription>
+                Try adjusting the filters or importing new movements.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </div>
 

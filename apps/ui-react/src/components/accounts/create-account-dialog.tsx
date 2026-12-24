@@ -174,7 +174,7 @@ export function CreateAccountDialog({
                           <SelectItem key={type} value={type}>
                             <div
                               className={cn(
-                                "mr-2 h-3 w-3 shrink-0 rounded-xl",
+                                "mr-2 h-3 w-3 shrink-0 rounded-full",
                                 ACCOUNT_TYPES_COLOR[type],
                               )}
                             />

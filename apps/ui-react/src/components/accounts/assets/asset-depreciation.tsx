@@ -167,7 +167,7 @@ function ScheduleFacts({ plan }: { plan: AssetDepreciation }) {
   ];
 
   return (
-    <div className="mt-5 rounded-lg border">
+    <div className="mt-5 rounded-xl border">
       {facts.map((fact, index) => (
         <div
           key={fact.label}

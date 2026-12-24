@@ -127,7 +127,7 @@ function RouteComponent() {
       ) : step === "enter-code" ? (
         <form
           onSubmit={form.handleSubmit(handleVerifyCode)}
-          className="space-y-5"
+          className="space-y-4"
         >
           <FieldGroup>
             <Controller

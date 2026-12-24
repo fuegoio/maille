@@ -176,9 +176,7 @@ export function InvestmentsTable({ accountId }: InvestmentsTableProps) {
                 onClick={openInvestment}
               >
                 <div className="min-w-0 flex-1">
-                  <span className="text-sm font-semibold">
-                    {investment.name}
-                  </span>
+                  <span className="text-sm font-medium">{investment.name}</span>
                   {investment.symbol && (
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
                       {investment.symbol}
@@ -186,18 +184,18 @@ export function InvestmentsTable({ accountId }: InvestmentsTableProps) {
                   )}
                 </div>
 
-                <div className="hidden w-32 text-right font-mono text-sm text-muted-foreground sm:block">
+                <div className="hidden w-32 text-right font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums sm:block">
                   {rowData.invested !== null
                     ? currencyFormatter.format(rowData.invested)
                     : "—"}
                 </div>
 
-                <div className="hidden w-28 text-right font-mono text-sm text-muted-foreground sm:block">
+                <div className="hidden w-28 text-right font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums sm:block">
                   {rowData.quantity}
                 </div>
 
                 <div
-                  className="hidden w-32 text-right font-mono text-sm sm:block"
+                  className="hidden w-32 text-right font-mono text-sm whitespace-nowrap tabular-nums sm:block"
                   title={rowData.lastPrice ? "Unit price" : "No price yet"}
                 >
                   {rowData.lastPrice ? (
@@ -207,7 +205,7 @@ export function InvestmentsTable({ accountId }: InvestmentsTableProps) {
                   )}
                 </div>
 
-                <div className="w-32 text-right font-mono text-sm">
+                <div className="w-32 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                   {rowData.value !== null ? (
                     currencyFormatter.format(rowData.value)
                   ) : (
@@ -218,7 +216,7 @@ export function InvestmentsTable({ accountId }: InvestmentsTableProps) {
             );
           })}
 
-          <div className="flex h-10 items-center border-b bg-muted/30 pr-6 pl-14 text-xs font-medium text-muted-foreground">
+          <div className="flex h-10 items-center border-b pr-6 pl-14 text-xs font-medium text-muted-foreground">
             <div className="flex-1">
               Total
               {unpriced > 0 && (

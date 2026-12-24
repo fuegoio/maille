@@ -110,7 +110,7 @@ function RouteComponent() {
           <motion.div
             key="signup-form"
             exit={{ opacity: 0 }}
-            className="space-y-5"
+            className="space-y-4"
           >
             <FieldGroup>
               <Controller

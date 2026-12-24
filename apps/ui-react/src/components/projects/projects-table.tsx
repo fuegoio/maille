@@ -83,7 +83,7 @@ export function ProjectsTable() {
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm sm:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.REVENUE],
               )}
             />
@@ -102,7 +102,7 @@ export function ProjectsTable() {
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.INVESTMENT],
               )}
             />
@@ -121,7 +121,7 @@ export function ProjectsTable() {
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.ASSET],
               )}
             />
@@ -140,7 +140,7 @@ export function ProjectsTable() {
           <div className="mr-4 flex w-32 items-center pl-4 text-right font-mono text-sm">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.EXPENSE],
               )}
             />
@@ -159,7 +159,7 @@ export function ProjectsTable() {
           <div className="hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.NEUTRAL],
               )}
             />

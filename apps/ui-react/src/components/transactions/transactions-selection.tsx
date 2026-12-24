@@ -41,11 +41,11 @@ export function TransactionsSelection({
           transition={{
             duration: 0.12,
             type: "keyframes",
-            ease: "easeInOut",
+            ease: "easeOut",
           }}
           className="fixed right-0 bottom-5 left-0 z-40 flex justify-center"
         >
-          <div className="flex items-center gap-2 rounded bg-muted p-2 shadow-xl">
+          <div className="flex items-center gap-2 rounded bg-muted p-2 shadow-xl ring-1 ring-foreground/10">
             <Button
               variant="outline"
               size="sm"
@@ -55,7 +55,7 @@ export function TransactionsSelection({
               <span>{selectedTransactions.length} selected</span>
               <X className="h-4 w-4" />
             </Button>
-            <div className="border-primary-800 h-5 w-[1px] border-r" />
+            <div className="h-5 w-px bg-border" />
 
             <Button
               variant="default"

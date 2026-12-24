@@ -130,7 +130,9 @@ export function CategorySummary({ category }: CategorySummaryProps) {
       <div className="w-full border-b">
         <div className="p-6">
           <div className="flex items-center gap-3">
-            <div className="font-semibold">Balance</div>
+            <div className="font-serif text-xl leading-none font-normal tracking-[-0.01em]">
+              Balance
+            </div>
             <div className="flex-1" />
             <span className="font-mono text-muted-foreground">
               <RollingAmount value={balancePrev} />

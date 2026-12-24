@@ -100,9 +100,6 @@ export function MonthsTable() {
                 className={cn(
                   ledgerRowClassName,
                   "flex h-12 shrink-0 items-center gap-2 border-b px-4 sm:px-6",
-                  monthDate.getMonth() === today.getMonth() &&
-                    monthDate.getFullYear() === today.getFullYear() &&
-                    "bg-accent/50",
                 )}
               >
                 {monthDate <
@@ -144,7 +141,7 @@ export function MonthsTable() {
                 <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm md:flex">
                   <div
                     className={cn(
-                      "mr-3 size-2.5 shrink-0 rounded-lg",
+                      "mr-3 size-2.5 shrink-0 rounded-full",
                       ACTIVITY_TYPES_COLOR[ActivityType.REVENUE],
                     )}
                   />
@@ -157,7 +154,7 @@ export function MonthsTable() {
                 <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm md:flex">
                   <div
                     className={cn(
-                      "mr-3 size-2.5 shrink-0 rounded-lg",
+                      "mr-3 size-2.5 shrink-0 rounded-full",
                       ACTIVITY_TYPES_COLOR[ActivityType.INVESTMENT],
                     )}
                   />
@@ -170,7 +167,7 @@ export function MonthsTable() {
                 <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm md:flex">
                   <div
                     className={cn(
-                      "mr-3 size-2.5 shrink-0 rounded-lg",
+                      "mr-3 size-2.5 shrink-0 rounded-full",
                       ACTIVITY_TYPES_COLOR[ActivityType.ASSET],
                     )}
                   />
@@ -183,7 +180,7 @@ export function MonthsTable() {
                 <div className="hidden w-32 items-center pl-4 text-right font-mono text-sm md:flex">
                   <div
                     className={cn(
-                      "mr-3 size-2.5 shrink-0 rounded-lg",
+                      "mr-3 size-2.5 shrink-0 rounded-full",
                       ACTIVITY_TYPES_COLOR[ActivityType.EXPENSE],
                     )}
                   />

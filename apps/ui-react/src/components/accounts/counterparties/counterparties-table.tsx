@@ -131,7 +131,7 @@ export function CounterpartiesTable({ accountId }: CounterpartiesTableProps) {
                   })
                 }
               >
-                <div className="text-sm font-semibold">{counterparty.name}</div>
+                <div className="text-sm font-medium">{counterparty.name}</div>
                 {counterparty.description && (
                   <div className="mx-2 text-sm text-muted-foreground">
                     {counterparty.description}
@@ -150,7 +150,7 @@ export function CounterpartiesTable({ accountId }: CounterpartiesTableProps) {
 
                 <div className="flex-1" />
 
-                <div className="text-right font-mono text-sm">
+                <div className="text-right font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(
                     getCounterpartyLiability(counterparty.id),
                   )}

@@ -93,14 +93,17 @@ export function SplitActivityModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-primary-900 border-primary-700 sm:max-w-[625px]">
+      <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
-          <DialogTitle className="text-white">Split Activity</DialogTitle>
+          <DialogTitle>Split Activity</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="text-primary-400 text-sm">
-            Original amount: {currencyFormatter.format(originalAmount)}
+          <div className="text-sm text-muted-foreground">
+            Original amount:{" "}
+            <span className="font-mono">
+              {currencyFormatter.format(originalAmount)}
+            </span>
           </div>
 
           <div className="space-y-3">
@@ -111,14 +114,14 @@ export function SplitActivityModal({
                   value={splitNames[index]}
                   onChange={(e) => updateName(index, e.target.value)}
                   placeholder="Split name"
-                  className="bg-primary-800 border-primary-700 flex-1 text-white"
+                  className="flex-1"
                 />
                 <Input
                   type="number"
                   value={amount}
                   onChange={(e) => updateAmount(index, e.target.value)}
                   placeholder="Amount"
-                  className="bg-primary-800 border-primary-700 w-32 font-mono text-white"
+                  className="w-32 font-mono"
                   step="0.01"
                 />
                 <Button
@@ -145,12 +148,22 @@ export function SplitActivityModal({
           </Button>
 
           <div
-            className={`text-sm ${difference !== 0 ? "text-red-400" : "text-green-400"}`}
+            className={`text-sm ${difference !== 0 ? "text-destructive" : "text-muted-foreground"}`}
           >
             {difference !== 0 ? (
-              <>Difference: {currencyFormatter.format(difference)}</>
+              <>
+                Difference:{" "}
+                <span className="font-mono">
+                  {currencyFormatter.format(difference)}
+                </span>
+              </>
             ) : (
-              <>Balanced: {currencyFormatter.format(totalAmount)}</>
+              <>
+                Balanced:{" "}
+                <span className="font-mono">
+                  {currencyFormatter.format(totalAmount)}
+                </span>
+              </>
             )}
           </div>
         </div>

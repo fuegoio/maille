@@ -212,8 +212,8 @@ export function Transaction({
           ref={rootRef}
           className={cn(
             "@container relative text-sm",
-            variant === "card" && "rounded-lg border bg-muted/20 p-3 shadow-md",
-            variant === "flat" && "rounded-lg border bg-muted/20 p-3",
+            variant === "card" && "rounded-lg border p-3",
+            variant === "flat" && "rounded-lg border p-3",
             isStaged && variant === "card" && "border-dashed opacity-70",
             isStaged && variant === "flat" && "border-dashed",
             isFocused && "border-primary",

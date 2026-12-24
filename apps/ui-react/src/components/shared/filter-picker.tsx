@@ -76,10 +76,8 @@ export function FilterPicker<F extends FilterShape>({
               {variant === "default" && filters.length > 0 && (
                 <span
                   aria-hidden
-                  className="absolute top-0 right-0 grid min-w-3.5 place-content-center rounded-full bg-primary px-0.5 text-[10px] leading-3.5 font-medium text-primary-foreground"
-                >
-                  {filters.length > 9 ? "9+" : filters.length}
-                </span>
+                  className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary"
+                />
               )}
             </Button>
           </DropdownMenuTrigger>

@@ -38,7 +38,7 @@ export function SummaryPanel({
       data-slot="summary-panel"
       aria-label={title}
       className={cn(
-        "flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden border-l bg-card transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        "flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden border-l bg-card transition-[width] duration-150 ease-out motion-reduce:transition-none",
         open
           ? width === "md"
             ? "@min-[45rem]:w-[26rem]"

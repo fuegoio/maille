@@ -174,7 +174,7 @@ function SubcategoryPage({
     views: { label: "Total" },
     value: {
       label: "Amount",
-      color: "var(--color-red-400)",
+      color: "var(--color-primary)",
     },
   } satisfies ChartConfig;
 
@@ -223,7 +223,9 @@ function SubcategoryPage({
         <div className="w-full border-b">
           <div className="p-6">
             <div className="flex items-center gap-3">
-              <div className="font-semibold">Last 30 days</div>
+              <div className="font-serif text-xl leading-none font-normal tracking-[-0.01em]">
+                Last 30 days
+              </div>
               <div className="flex-1" />
               <span className="font-mono">
                 {currencyFormatter.format(total30Days)}
