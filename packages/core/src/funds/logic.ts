@@ -1,19 +1,22 @@
 import type { Fund, FundAllocation, FundMove } from "./types";
 
-/** Hex colors a fund icon can take, shared by the API default and the UI picker. */
+/** Hex colors a fund icon can take, shared by the API default and the UI picker.
+ *  Anchors sit at roughly three-quarter chroma of the raw Tailwind 400 hues:
+ *  present enough to tell funds apart, quiet enough to stay secondary to the
+ *  activity type colors. */
 export const FUND_COLORS = [
-  "#818cf8", // indigo
-  "#60a5fa", // blue
-  "#38bdf8", // sky
-  "#2dd4bf", // teal
-  "#4ade80", // green
-  "#a3e635", // lime
-  "#fbbf24", // amber
-  "#fb923c", // orange
-  "#f87171", // red
-  "#f472b6", // pink
-  "#a78bfa", // violet
-  "#e2a4e8" /* plum */,
+  "#8691e1", // indigo
+  "#73a6e5", // blue
+  "#65bae6", // sky
+  "#67cebd", // teal
+  "#74d791", // green
+  "#aee16d", // lime
+  "#efc365", // amber
+  "#ea9c62", // orange
+  "#e5807e", // red
+  "#e382b2", // pink
+  "#a592e5", // violet
+  "#d9abde" /* plum */,
 ] as const;
 
 /** Color assigned to funds created without an explicit choice. */
@@ -21,18 +24,18 @@ export const DEFAULT_FUND_COLOR: string = FUND_COLORS[0];
 
 /** Hue names for the picker, keyed by the anchor hex. */
 export const FUND_COLOR_NAMES: Record<(typeof FUND_COLORS)[number], string> = {
-  "#818cf8": "Indigo",
-  "#60a5fa": "Blue",
-  "#38bdf8": "Sky",
-  "#2dd4bf": "Teal",
-  "#4ade80": "Green",
-  "#a3e635": "Lime",
-  "#fbbf24": "Amber",
-  "#fb923c": "Orange",
-  "#f87171": "Red",
-  "#f472b6": "Pink",
-  "#a78bfa": "Violet",
-  "#e2a4e8": "Plum",
+  "#8691e1": "Indigo",
+  "#73a6e5": "Blue",
+  "#65bae6": "Sky",
+  "#67cebd": "Teal",
+  "#74d791": "Green",
+  "#aee16d": "Lime",
+  "#efc365": "Amber",
+  "#ea9c62": "Orange",
+  "#e5807e": "Red",
+  "#e382b2": "Pink",
+  "#a592e5": "Violet",
+  "#d9abde": "Plum",
 };
 
 /**
