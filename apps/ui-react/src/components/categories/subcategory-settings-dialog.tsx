@@ -164,7 +164,7 @@ export function SubcategorySettingsDialog({
           </Field>
 
           <Field>
-            <FieldLabel>Emoji</FieldLabel>
+            <FieldLabel>Icon</FieldLabel>
             <FieldContent>
               <Controller
                 name="emoji"

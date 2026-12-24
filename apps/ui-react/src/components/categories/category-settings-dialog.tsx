@@ -173,7 +173,7 @@ export function CategorySettingsDialog({
           </Field>
 
           <Field>
-            <FieldLabel>Emoji</FieldLabel>
+            <FieldLabel>Icon</FieldLabel>
             <FieldContent>
               <Controller
                 name="emoji"
