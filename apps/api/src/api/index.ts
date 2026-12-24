@@ -25,6 +25,8 @@ import { registerContactsQueries } from "./contacts/queries";
 import { registerContactsMutations } from "./contacts/mutations";
 import { registerViewsQueries } from "./views/queries";
 import { registerViewsMutations } from "./views/mutations";
+import { registerBudgetsQueries } from "./budgets/queries";
+import { registerBudgetsMutations } from "./budgets/mutations";
 
 builder.queryType({});
 registerActivitiesQueries();
@@ -38,6 +40,7 @@ registerCounterpartiesQueries();
 registerInvestmentsQueries();
 registerContactsQueries();
 registerViewsQueries();
+registerBudgetsQueries();
 
 builder.mutationType({});
 registerActivitiesMutations();
@@ -51,6 +54,7 @@ registerCounterpartiesMutations();
 registerInvestmentsMutations();
 registerContactsMutations();
 registerViewsMutations();
+registerBudgetsMutations();
 
 export const schema = builder.toSchema();
 

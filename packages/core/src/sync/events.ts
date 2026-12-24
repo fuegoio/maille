@@ -1,5 +1,6 @@
 import type { Account, AccountSharing, AccountType } from "#accounts/index.ts";
-import type { ActivitySharing, Transaction } from "#activities/types.ts";
+import type { ActivitySharing, ActivityType, Transaction } from "#activities/types.ts";
+import type { BudgetPeriod } from "#budgets/types.ts";
 import type { ContactUser } from "#contacts/index.ts";
 import type { FundMove } from "#funds/types.ts";
 import type { SerializedHistoryEntry } from "#history/types.ts";
@@ -510,6 +511,101 @@ export interface DeleteContactEvent extends BaseSyncEvent {
   };
 }
 
+export interface CreateBudgetEvent extends BaseSyncEvent {
+  type: "createBudget";
+  payload: {
+    id: string;
+    name: string | null;
+    type: ActivityType;
+    category: string | null;
+    period: BudgetPeriod;
+    carryoverWindow: number | null;
+    startDate: string;
+    endDate: string | null;
+  };
+}
+
+export interface UpdateBudgetEvent extends BaseSyncEvent {
+  type: "updateBudget";
+  payload: {
+    id: string;
+    name?: string | null;
+    type?: ActivityType;
+    category?: string | null;
+    period?: BudgetPeriod;
+    carryoverWindow?: number | null;
+    startDate?: string;
+    endDate?: string | null;
+  };
+}
+
+export interface DeleteBudgetEvent extends BaseSyncEvent {
+  type: "deleteBudget";
+  payload: {
+    id: string;
+  };
+}
+
+/**
+ * A level added or replaced (one level per budget and effective date): the
+ * payload is the level's full state after the mutation.
+ */
+export interface AddBudgetLevelEvent extends BaseSyncEvent {
+  type: "addBudgetLevel";
+  payload: {
+    id: string;
+    budget: string;
+    amount: number;
+    effectiveFrom: string;
+  };
+}
+
+export interface RemoveBudgetLevelEvent extends BaseSyncEvent {
+  type: "removeBudgetLevel";
+  payload: {
+    id: string;
+  };
+}
+
+/**
+ * An override set or replaced (one override per budget and period): the
+ * payload is the override's full state after the mutation.
+ */
+export interface SetBudgetOverrideEvent extends BaseSyncEvent {
+  type: "setBudgetOverride";
+  payload: {
+    id: string;
+    budget: string;
+    periodStart: string;
+    amount: number;
+  };
+}
+
+export interface RemoveBudgetOverrideEvent extends BaseSyncEvent {
+  type: "removeBudgetOverride";
+  payload: {
+    id: string;
+  };
+}
+
+export interface AddBudgetAdjustmentEvent extends BaseSyncEvent {
+  type: "addBudgetAdjustment";
+  payload: {
+    id: string;
+    budget: string;
+    date: string;
+    delta: number;
+    note: string | null;
+  };
+}
+
+export interface RemoveBudgetAdjustmentEvent extends BaseSyncEvent {
+  type: "removeBudgetAdjustment";
+  payload: {
+    id: string;
+  };
+}
+
 /** A created view; config is its settings and filters as a JSON string. */
 export interface CreateViewEvent extends BaseSyncEvent {
   type: "createView";
@@ -619,6 +715,15 @@ export type SyncEvent =
   | DeleteInvestmentPriceEvent
   | CreateContactEvent
   | DeleteContactEvent
+  | CreateBudgetEvent
+  | UpdateBudgetEvent
+  | DeleteBudgetEvent
+  | AddBudgetLevelEvent
+  | RemoveBudgetLevelEvent
+  | SetBudgetOverrideEvent
+  | RemoveBudgetOverrideEvent
+  | AddBudgetAdjustmentEvent
+  | RemoveBudgetAdjustmentEvent
   | CreateViewEvent
   | UpdateViewEvent
   | DeleteViewEvent

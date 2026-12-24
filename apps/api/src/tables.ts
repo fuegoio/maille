@@ -13,6 +13,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { AccountType, type AssetDepreciationMethod } from "@maille/core/accounts";
+import type { ActivityType } from "@maille/core/activities";
+import type { BudgetPeriod } from "@maille/core/budgets";
 import type { SerializedHistoryEntry } from "@maille/core/history";
 import { DEFAULT_FUND_COLOR } from "@maille/core/funds";
 import type { TransactionFundMove } from "@/api/funds/types";
@@ -655,4 +657,87 @@ export const views = pgTable("views", {
   resource: text("resource").notNull().$type<ViewResource>(),
   config: text("config").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// A budget watches one activity type (the measure) with an optional category
+// filter. It never books into the ledger: progress derives from activities.
+export const budgets = pgTable("budgets", {
+  id: text("id").primaryKey(),
+  user: text("user")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  name: text("name"),
+  type: text("type").notNull().$type<ActivityType>(),
+  // Deleting a category deletes its budgets rather than silently widening
+  // them to the whole type.
+  category: text("category").references(() => activityCategories.id, {
+    onDelete: "cascade",
+  }),
+  period: text("period").notNull().$type<BudgetPeriod>(),
+  // 1 = reset each period, N = rolling window of N periods, null = carry
+  // over indefinitely.
+  carryoverWindow: integer("carryover_window"),
+  startDate: timestamp("start_date", { mode: "date" }).notNull(),
+  endDate: timestamp("end_date", { mode: "date" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+// Effective-dated amount steps. One level per budget and effective date:
+// adding a level for an existing date replaces it.
+export const budgetLevels = pgTable(
+  "budget_levels",
+  {
+    id: text("id").primaryKey(),
+    user: text("user")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    budget: text("budget")
+      .notNull()
+      .references(() => budgets.id, { onDelete: "cascade" }),
+    amount: real("amount").notNull(),
+    effectiveFrom: timestamp("effective_from", { mode: "date" }).notNull(),
+  },
+  (table) => [
+    unique("budget_levels_budget_effective_from_key").on(table.budget, table.effectiveFrom),
+  ],
+);
+
+// One-off amounts for a single period (identified by its start). One
+// override per budget and period: setting one for an existing period
+// replaces it.
+export const budgetOverrides = pgTable(
+  "budget_overrides",
+  {
+    id: text("id").primaryKey(),
+    user: text("user")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    budget: text("budget")
+      .notNull()
+      .references(() => budgets.id, { onDelete: "cascade" }),
+    periodStart: timestamp("period_start", { mode: "date" }).notNull(),
+    amount: real("amount").notNull(),
+  },
+  (table) => [
+    unique("budget_overrides_budget_period_start_key").on(table.budget, table.periodStart),
+  ],
+);
+
+// Manual balance corrections on rolling budgets, stored as deltas so they
+// behave correctly inside sliding windows.
+export const budgetAdjustments = pgTable("budget_adjustments", {
+  id: text("id").primaryKey(),
+  user: text("user")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  budget: text("budget")
+    .notNull()
+    .references(() => budgets.id, { onDelete: "cascade" }),
+  date: timestamp("date", { mode: "date" }).notNull(),
+  delta: real("delta").notNull(),
+  note: text("note"),
 });
