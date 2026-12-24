@@ -47,7 +47,7 @@ export function ProjectsTable() {
           )}
         >
           <div className="flex items-center gap-2">
-            <EntityIcon value={project.emoji} className="size-5" />
+            <EntityIcon value={project.emoji} />
             <div className="text-sm font-medium whitespace-nowrap">
               {project.name}
             </div>
