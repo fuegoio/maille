@@ -1,7 +1,6 @@
-import {
-  type Transaction,
-  type TransactionTemplate,
-} from "@maille/core/activities";
+import type { Transaction } from "@maille/core/activities";
+import type { TransactionTemplate } from "@maille/core/transactions";
+
 import {
   Trash2,
   LayersPlus,
@@ -11,6 +10,8 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { useTemplateMutations } from "@/components/transactions/templates/mutations";
+import { SaveTemplateDialog } from "@/components/transactions/templates/save-template-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,10 +25,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useTemplates } from "@/stores/templates";
-
-import { SaveTemplateDialog } from "./save-template-dialog";
-import { useTemplateMutations } from "./template-mutations";
+import { useTemplates } from "@/stores/transactions/templates";
 
 interface TransactionDropdownProps {
   transactions: Omit<Transaction, "id">[];

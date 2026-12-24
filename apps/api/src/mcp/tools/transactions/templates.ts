@@ -9,7 +9,7 @@ import {
   text,
   TRANSACTION,
   TRANSACTION_TEMPLATE,
-} from "./shared";
+} from "../shared";
 
 export function registerTemplatesReadTools(server: McpServer, gql: Gql) {
   server.registerTool(
@@ -74,21 +74,25 @@ export function registerTemplatesReadTools(server: McpServer, gql: Gql) {
   );
 }
 
-const TemplateFundMoveInput = z.object({
-  id: z
-    .uuid()
-    .describe("UUID for this fund leg. Required in templates (unlike activity fund moves)."),
-  fromFund: Id.optional().describe("Fund the money leaves (expense, investment purchase)."),
-  toFund: Id.optional().describe("Fund the money enters (revenue, refund, sale of investment)."),
-  amount: z
-    .number()
-    .positive()
-    .describe(
-      "Normalized proportion of the base amount (e.g. 0.5 = 50%), always positive. Scaled by " +
-        "the base amount when the template is applied.",
-    ),
-  note: z.string().optional(),
-});
+const TemplateFundMoveInput = z
+  .object({
+    id: z
+      .uuid()
+      .describe("UUID for this fund leg. Required in templates (unlike activity fund moves)."),
+    fromFund: Id.optional().describe("Fund the money leaves (expense, investment purchase)."),
+    toFund: Id.optional().describe("Fund the money enters (revenue, refund, sale of investment)."),
+    amount: z
+      .number()
+      .positive()
+      .describe(
+        "Normalized proportion of the base amount (e.g. 0.5 = 50%), always positive. Scaled by " +
+          "the base amount when the template is applied.",
+      ),
+    note: z.string().optional(),
+  })
+  .refine((move) => move.fromFund || move.toFund, {
+    message: "Each template fund move needs a fromFund or toFund.",
+  });
 
 const TemplateTransactionInput = z.object({
   amount: z

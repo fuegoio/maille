@@ -1,13 +1,11 @@
-import type {
-  Activity,
-  Transaction,
-  TransactionTemplate,
-} from "@maille/core/activities";
+import type { Activity, Transaction } from "@maille/core/activities";
 import type { FundMove } from "@maille/core/funds";
+import type { TransactionTemplate } from "@maille/core/transactions";
 
 import { ArrowLeftRight } from "lucide-react";
 import { useState } from "react";
 
+import { useTemplateMutations } from "@/components/transactions/templates/mutations";
 import { MotionItem, MotionList } from "@/components/ui/motion-list";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { useAccountDefaultFunds } from "@/hooks/use-account-default-funds";
@@ -25,7 +23,6 @@ import {
 import { useAccounts } from "@/stores/accounts";
 import { useSync } from "@/stores/sync";
 
-import { useTemplateMutations } from "./template-mutations";
 import { Transaction as TransactionComponent } from "./transaction";
 import { TransactionDropdown } from "./transaction-dropdown";
 

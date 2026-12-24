@@ -902,6 +902,7 @@ export const useActivities = create<ActivitiesState>()(
               ];
               return {
                 ...activity,
+                history: mutation.rollbackData.history,
                 transactions,
                 ...activityDerivedFields(
                   { ...activity, transactions },

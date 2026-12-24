@@ -1,4 +1,4 @@
-import type { Transaction } from "./types";
+import type { Transaction } from "../activities/types";
 
 export type TransactionTemplateFundMove = {
   id: string;

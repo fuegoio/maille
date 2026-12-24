@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { fileURLToPath } from "node:url";
 import { createTestDatabase, dropTestDatabase } from "./helpers";
 
@@ -28,6 +29,12 @@ process.env.UI_URL = MCP_UI_ORIGIN;
 const { migrate } = await import("drizzle-orm/postgres-js/migrator");
 const { db } = await import("@/database");
 const { startServer } = await import("@/server");
+const {
+  activities: activitiesTable,
+  events: eventsTable,
+  transactions: transactionsTable,
+  transactionTemplates,
+} = await import("@/tables");
 
 await migrate(db, {
   migrationsFolder: fileURLToPath(new URL("../../drizzle", import.meta.url)),
@@ -444,6 +451,16 @@ describe("transaction templates", () => {
       }),
     );
 
+    await expect(
+      gql(
+        owner.token,
+        `mutation EmptyUpdateTransactionTemplate($id: String!) {
+          updateTransactionTemplate(id: $id) { id }
+        }`,
+        { id: templateId },
+      ),
+    ).rejects.toThrow("Provide at least one field to update");
+
     const deleted = await gql<{ deleteTransactionTemplate: boolean }>(
       owner.token,
       `mutation DeleteTransactionTemplate($id: String!) {
@@ -452,6 +469,53 @@ describe("transaction templates", () => {
       { id: templateId },
     );
     expect(deleted.deleteTransactionTemplate).toBe(true);
+  });
+
+  it("rejects template fund legs that would be dropped during application", async () => {
+    const user = await createUser();
+    const transaction = {
+      amount: 1,
+      fromAccount: user.bankAccountId,
+      toAccount: user.expenseAccountId,
+    };
+
+    await expect(
+      createTemplate(user, crypto.randomUUID(), "Zero leg", [
+        {
+          ...transaction,
+          fundMoves: [{ id: crypto.randomUUID(), fromFund: crypto.randomUUID(), amount: 0 }],
+        },
+      ]),
+    ).rejects.toThrow("Template fund move amounts must be greater than zero");
+
+    await expect(
+      createTemplate(user, crypto.randomUUID(), "Fund-less leg", [
+        {
+          ...transaction,
+          fundMoves: [{ id: crypto.randomUUID(), amount: 0.5 }],
+        },
+      ]),
+    ).rejects.toThrow("Each template fund move needs a fromFund or toFund");
+
+    const templateId = crypto.randomUUID();
+    await createTemplate(user, templateId, "Valid", [{ ...transaction, fundMoves: [] }]);
+    await expect(
+      gql(
+        user.token,
+        `mutation UpdateInvalidTemplate($id: String!, $transactions: [TransactionTemplateTransactionInput!]) {
+          updateTransactionTemplate(id: $id, transactions: $transactions) { id }
+        }`,
+        {
+          id: templateId,
+          transactions: [
+            {
+              ...transaction,
+              fundMoves: [{ id: crypto.randomUUID(), fromFund: crypto.randomUUID(), amount: -0.5 }],
+            },
+          ],
+        },
+      ),
+    ).rejects.toThrow("Template fund move amounts must be greater than zero");
   });
 
   it("creates an activity from a template with fresh ids and scaled fund moves", async () => {
@@ -569,6 +633,54 @@ describe("transaction templates", () => {
     ).rejects.toThrow("Transaction template not found");
   });
 
+  it("rolls back the whole activity when a template reference is missing", async () => {
+    const user = await createUser();
+    const templateId = crypto.randomUUID();
+    const activityId = crypto.randomUUID();
+    await createTemplate(user, templateId, "Partially invalid", [
+      {
+        amount: 0.5,
+        fromAccount: user.bankAccountId,
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      },
+      {
+        amount: 0.5,
+        fromAccount: crypto.randomUUID(),
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      },
+    ]);
+
+    await expect(
+      gql(
+        user.token,
+        `mutation CreateInvalidTemplateActivity($id: String!, $templateId: String!) {
+          createActivity(
+            id: $id
+            name: "Must roll back"
+            date: "2026-02-03"
+            templateId: $templateId
+            amount: 100
+          ) { id }
+        }`,
+        { id: activityId, templateId },
+      ),
+    ).rejects.toThrow("From account not found");
+
+    expect(
+      await db.select().from(activitiesTable).where(eq(activitiesTable.id, activityId)),
+    ).toEqual([]);
+    expect(
+      await db.select().from(transactionsTable).where(eq(transactionsTable.activity, activityId)),
+    ).toEqual([]);
+    const storedEvents = await db
+      .select()
+      .from(eventsTable)
+      .where(eq(eventsTable.user, user.userId));
+    expect(storedEvents.some((event) => event.payload.includes(activityId))).toBe(false);
+  });
+
   it("applies a template to an existing activity by replacing its transactions", async () => {
     const user = await createUser();
     const activityId = crypto.randomUUID();
@@ -670,6 +782,47 @@ describe("transaction templates", () => {
     }>(user.token, `query { activities { id transactions { id } } }`);
     expect(
       afterRollback.activities
+        .find((item) => item.id === activityId)
+        ?.transactions.map((transaction) => transaction.id)
+        .sort(),
+    ).toEqual(applied.applyTransactionTemplate.map((transaction) => transaction.id).sort());
+
+    const invalidStoredTemplateId = crypto.randomUUID();
+    await db.insert(transactionTemplates).values({
+      id: invalidStoredTemplateId,
+      user: user.userId,
+      name: "Invalid stored leg",
+      transactions: [
+        {
+          amount: 1,
+          fromAccount: user.bankAccountId,
+          toAccount: user.expenseAccountId,
+          fundMoves: [
+            {
+              id: crypto.randomUUID(),
+              fromFund: null,
+              toFund: null,
+              amount: 0,
+              note: null,
+            },
+          ],
+        },
+      ],
+    });
+    await expect(
+      gql(
+        user.token,
+        `mutation ApplyInvalidStoredTemplate($activityId: String!, $templateId: String!) {
+          applyTransactionTemplate(activityId: $activityId, templateId: $templateId, amount: 100) { id }
+        }`,
+        { activityId, templateId: invalidStoredTemplateId },
+      ),
+    ).rejects.toThrow("Template fund move amounts must be greater than zero");
+    const afterInvalidStoredTemplate = await gql<{
+      activities: { id: string; transactions: { id: string }[] }[];
+    }>(user.token, `query { activities { id transactions { id } } }`);
+    expect(
+      afterInvalidStoredTemplate.activities
         .find((item) => item.id === activityId)
         ?.transactions.map((transaction) => transaction.id)
         .sort(),
@@ -968,6 +1121,20 @@ describe("MCP server", () => {
       fundMoves: [{ fromFund: fundId, amount: 20 }],
     });
     expect(overAllocated.isError).toBe(true);
+
+    const invalidMcpTemplate = await callMcpTool(accessToken, "create_transaction_template", {
+      name: "Invalid MCP split",
+      transactions: [
+        {
+          amount: 1,
+          fromAccount: user.bankAccountId,
+          toAccount: user.expenseAccountId,
+          fundMoves: [{ id: crypto.randomUUID(), amount: 0.5 }],
+        },
+      ],
+    });
+    expect(invalidMcpTemplate.isError).toBe(true);
+    expect(invalidMcpTemplate.text).toContain("fromFund or toFund");
 
     const mcpTemplate = await callMcpTool(accessToken, "create_transaction_template", {
       name: "MCP split",

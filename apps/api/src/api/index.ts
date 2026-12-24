@@ -25,8 +25,8 @@ import { registerContactsQueries } from "./contacts/queries";
 import { registerContactsMutations } from "./contacts/mutations";
 import { registerViewsQueries } from "./views/queries";
 import { registerViewsMutations } from "./views/mutations";
-import { registerTransactionTemplatesQueries } from "./templates/queries";
-import { registerTransactionTemplatesMutations } from "./templates/mutations";
+import { registerTransactionTemplatesQueries } from "./transactions/templates/queries";
+import { registerTransactionTemplatesMutations } from "./transactions/templates/mutations";
 
 builder.queryType({});
 registerActivitiesQueries();

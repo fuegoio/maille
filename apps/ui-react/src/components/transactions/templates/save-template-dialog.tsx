@@ -1,7 +1,6 @@
-import {
-  normalizeTransactionTemplateTransactions,
-  type Transaction,
-} from "@maille/core/activities";
+import type { Transaction } from "@maille/core/activities";
+
+import { normalizeTransactionTemplateTransactions } from "@maille/core/transactions";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-import { useTemplateMutations } from "./template-mutations";
+import { useTemplateMutations } from "./mutations";
 
 interface SaveTemplateDialogProps {
   open: boolean;

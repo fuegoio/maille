@@ -1,14 +1,14 @@
+import type { Transaction } from "@maille/core/activities";
 import type { FundMove } from "@maille/core/funds";
 import type { Movement } from "@maille/core/movements";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AccountType, type Account } from "@maille/core/accounts";
+import { extractDateFromMovementName } from "@maille/core/movements";
 import {
   scaleTransactionTemplateTransactions,
-  type Transaction,
   type TransactionTemplate,
-} from "@maille/core/activities";
-import { extractDateFromMovementName } from "@maille/core/movements";
+} from "@maille/core/transactions";
 import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import z from "zod";

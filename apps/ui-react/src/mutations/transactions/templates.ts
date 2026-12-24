@@ -1,4 +1,4 @@
-import type { Transaction, TransactionTemplate } from "@maille/core/activities";
+import type { Activity, Transaction } from "@maille/core/activities";
 import type {
   AddTransactionEvent,
   CreateHistoryEvent,
@@ -7,10 +7,11 @@ import type {
   DeleteTransactionTemplateEvent,
   UpdateTransactionTemplateEvent,
 } from "@maille/core/sync";
+import type { TransactionTemplate } from "@maille/core/transactions";
 
 import { graphql } from "@/gql";
 
-import type { MutationType } from "./type";
+import type { MutationType } from "../type";
 
 export const createTransactionTemplateMutation = graphql(/* GraphQL */ `
   mutation CreateTransactionTemplate(
@@ -93,12 +94,19 @@ export type DeleteTransactionTemplateMutation = MutationType<
 export type ApplyTransactionTemplateMutation = MutationType<
   "applyTransactionTemplate",
   typeof applyTransactionTemplateMutation,
-  { activityId: string; transactions: Transaction[] },
+  {
+    activityId: string;
+    transactions: Transaction[];
+    history: Activity["history"];
+  },
   Array<AddTransactionEvent | DeleteTransactionEvent | CreateHistoryEvent>
 >;
 
-export type TransactionTemplateMutation =
+export type TransactionTemplateCrudMutation =
   | CreateTransactionTemplateMutation
   | UpdateTransactionTemplateMutation
-  | DeleteTransactionTemplateMutation
+  | DeleteTransactionTemplateMutation;
+
+export type TransactionTemplateMutation =
+  | TransactionTemplateCrudMutation
   | ApplyTransactionTemplateMutation;

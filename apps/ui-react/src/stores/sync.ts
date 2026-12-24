@@ -25,7 +25,7 @@ import { useInvestments } from "./investments";
 import { useMovements } from "./movements";
 import { useProjects } from "./projects";
 import { storage } from "./storage";
-import { useTemplates } from "./templates";
+import { useTemplates } from "./transactions/templates";
 
 interface SyncState {
   lastEventTimestamp: number;

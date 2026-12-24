@@ -1,6 +1,6 @@
 import type { Account, AccountSharing, AccountType } from "#accounts/index.ts";
 import type { ActivitySharing, Transaction } from "#activities/types.ts";
-import type { TransactionTemplateTransaction } from "#activities/templates.ts";
+import type { TransactionTemplateTransaction } from "#transactions/templates.ts";
 import type { ContactUser } from "#contacts/index.ts";
 import type { FundMove } from "#funds/types.ts";
 import type { SerializedHistoryEntry } from "#history/types.ts";

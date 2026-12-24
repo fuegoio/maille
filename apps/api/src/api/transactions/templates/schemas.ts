@@ -2,7 +2,7 @@ import type {
   TransactionTemplate,
   TransactionTemplateFundMove,
   TransactionTemplateTransaction,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 
 import { builder } from "@/api/builder";
 

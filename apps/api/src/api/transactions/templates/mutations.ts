@@ -1,7 +1,7 @@
 import type {
   TransactionTemplateFundMove,
   TransactionTemplateTransaction,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 import { and, eq, like } from "drizzle-orm";
 import { GraphQLError } from "graphql";
 
@@ -10,7 +10,10 @@ import { builder } from "@/api/builder";
 import { addEvent } from "@/api/events";
 import { idPattern } from "@/api/idPrefix";
 import { db } from "@/database";
-import { applyTransactionTemplate } from "@/services/templates";
+import {
+  applyTransactionTemplate,
+  validateTransactionTemplateTransactions,
+} from "@/services/transactions/templates";
 import { transactionTemplates } from "@/tables";
 
 import { TransactionTemplateSchema, TransactionTemplateTransactionInput } from "./schemas";
@@ -56,31 +59,6 @@ const validateName = (name: string) => {
   return name.trim();
 };
 
-const validateTransactions = (transactions: TransactionTemplateTransaction[]) => {
-  if (transactions.length === 0) {
-    throw new GraphQLError("A transaction template needs at least one transaction");
-  }
-  for (const transaction of transactions) {
-    if (
-      !Number.isFinite(transaction.amount) ||
-      transaction.amount <= 0 ||
-      !transaction.fromAccount ||
-      !transaction.toAccount
-    ) {
-      throw new GraphQLError("Each template transaction needs two accounts and a positive amount");
-    }
-    const fundMoves = transaction.fundMoves ?? [];
-    if (fundMoves.some((move) => !Number.isFinite(move.amount) || move.amount < 0)) {
-      throw new GraphQLError("Template fund move amounts cannot be negative");
-    }
-    const allocated = fundMoves.reduce((sum, move) => sum + move.amount, 0);
-    if (allocated - transaction.amount > 0.000001) {
-      throw new GraphQLError("Template fund moves exceed their transaction amount");
-    }
-  }
-  return transactions;
-};
-
 export const registerTransactionTemplatesMutations = () => {
   builder.mutationField("createTransactionTemplate", (t) =>
     t.field({
@@ -99,7 +77,9 @@ export const registerTransactionTemplatesMutations = () => {
             id: args.id,
             user: ctx.user.id,
             name: validateName(args.name),
-            transactions: validateTransactions(normalizeTemplateTransactions(args.transactions)),
+            transactions: validateTransactionTemplateTransactions(
+              normalizeTemplateTransactions(args.transactions),
+            ),
           })
           .returning();
         const template = created[0];
@@ -159,9 +139,12 @@ export const registerTransactionTemplatesMutations = () => {
           updates.name = validateName(args.name);
         }
         if (args.transactions !== undefined && args.transactions !== null) {
-          updates.transactions = validateTransactions(
+          updates.transactions = validateTransactionTemplateTransactions(
             normalizeTemplateTransactions(args.transactions),
           );
+        }
+        if (Object.keys(updates).length === 0) {
+          throw new GraphQLError("Provide at least one field to update");
         }
 
         const updated = await db

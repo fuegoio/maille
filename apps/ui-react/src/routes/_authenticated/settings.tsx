@@ -5,8 +5,9 @@ import {
   usePageBreadcrumbs,
 } from "@/components/navigation/breadcrumbs";
 import { GeneralSettingsForm } from "@/components/settings/general-settings-form";
-import { TransactionTemplatesSettings } from "@/components/settings/transaction-templates-settings";
 import { PageBar } from "@/components/shared/page-bars";
+import { LegacyTransactionTemplatesSettings } from "@/components/transactions/templates/legacy-migration";
+import { TransactionTemplatesSettings } from "@/components/transactions/templates/settings";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -40,6 +41,7 @@ function SettingsPage() {
             <GeneralSettingsForm />
           </section>
           <div className="border-t" />
+          <LegacyTransactionTemplatesSettings />
           <TransactionTemplatesSettings />
         </div>
       </div>

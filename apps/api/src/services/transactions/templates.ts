@@ -1,8 +1,8 @@
+import { getActivitySharingsReconciliation } from "@maille/core/activities";
 import {
-  getActivitySharingsReconciliation,
   scaleTransactionTemplateTransactions,
   type TransactionTemplate,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 import { buildAddTransactionEntry, buildRemoveTransactionEntry } from "@maille/core/history";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { GraphQLError } from "graphql";
@@ -40,6 +40,38 @@ export async function getTransactionTemplate(
   return template;
 }
 
+export function validateTransactionTemplateTransactions(
+  transactions: TransactionTemplate["transactions"],
+) {
+  if (transactions.length === 0) {
+    throw new GraphQLError("A transaction template needs at least one transaction");
+  }
+  for (const transaction of transactions) {
+    if (
+      !Number.isFinite(transaction.amount) ||
+      transaction.amount <= 0 ||
+      !transaction.fromAccount?.trim() ||
+      !transaction.toAccount?.trim()
+    ) {
+      throw new GraphQLError("Each template transaction needs two accounts and a positive amount");
+    }
+    const fundMoves = transaction.fundMoves ?? [];
+    for (const move of fundMoves) {
+      if (!Number.isFinite(move.amount) || move.amount <= 0) {
+        throw new GraphQLError("Template fund move amounts must be greater than zero");
+      }
+      if (!move.fromFund && !move.toFund) {
+        throw new GraphQLError("Each template fund move needs a fromFund or toFund");
+      }
+    }
+    const allocated = fundMoves.reduce((sum, move) => sum + move.amount, 0);
+    if (allocated - transaction.amount > 0.000001) {
+      throw new GraphQLError("Template fund moves exceed their transaction amount");
+    }
+  }
+  return transactions;
+}
+
 export function instantiateTransactionTemplate(
   template: Pick<TransactionTemplate, "transactions">,
   baseAmount: number,
@@ -47,6 +79,7 @@ export function instantiateTransactionTemplate(
   if (!Number.isFinite(baseAmount) || baseAmount <= 0) {
     throw new GraphQLError("Template base amount must be greater than zero");
   }
+  validateTransactionTemplateTransactions(template.transactions);
 
   return scaleTransactionTemplateTransactions(template.transactions, baseAmount).map(
     (transaction) => ({

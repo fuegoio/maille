@@ -8,7 +8,7 @@ import type { FundMutation } from "./funds";
 import type { InvestmentMutation } from "./investments";
 import type { MovementMutation } from "./movements";
 import type { ProjectMutation } from "./projects";
-import type { TransactionTemplateMutation } from "./templates";
+import type { TransactionTemplateMutation } from "./transactions/templates";
 import type { ViewMutation } from "./views";
 
 export type Mutation =

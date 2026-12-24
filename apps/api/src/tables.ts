@@ -16,7 +16,7 @@ import { AccountType, type AssetDepreciationMethod } from "@maille/core/accounts
 import type { SerializedHistoryEntry } from "@maille/core/history";
 import { DEFAULT_FUND_COLOR } from "@maille/core/funds";
 import type { TransactionFundMove } from "@/api/funds/types";
-import type { TransactionTemplateTransaction } from "@maille/core/activities";
+import type { TransactionTemplateTransaction } from "@maille/core/transactions";
 import type { SyncEvent } from "@maille/core/sync";
 import type { ViewResource } from "@maille/core/views";
 import { relations } from "drizzle-orm";

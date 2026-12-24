@@ -1,14 +1,14 @@
+import type { Transaction } from "@maille/core/activities";
 import type {
-  Transaction,
   TransactionTemplate,
   TransactionTemplateTransaction,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { useTemplateMutations } from "@/components/activities/template-mutations";
 import { Transaction as TransactionEditor } from "@/components/activities/transaction";
+import { useTemplateMutations } from "@/components/transactions/templates/mutations";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useTemplates } from "@/stores/templates";
+import { useTemplates } from "@/stores/transactions/templates";
 
 type EditorRow = {
   key: string;

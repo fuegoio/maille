@@ -151,3 +151,63 @@ describe("updateAccount event and activity reconciliation status", () => {
     );
   });
 });
+
+describe("applyTransactionTemplate rollback", () => {
+  beforeEach(() => {
+    useAccounts.setState({ accounts: [bankAccount, expenseAccount] });
+    useActivities.setState({
+      activities: [],
+      activityCategories: [],
+      activitySubcategories: [],
+    });
+    seedActivity("groceries", "bank");
+  });
+
+  it("restores the original transactions and history", () => {
+    const history = [
+      {
+        id: "history-entry",
+        entityType: "activity" as const,
+        entityId: "groceries",
+        action: "create" as const,
+        changes: [],
+        createdAt: "2024-01-15T12:00:00.000Z",
+        user: "user",
+        clientId: "client",
+      },
+    ];
+    useActivities.getState().updateActivity("groceries", { history });
+    const before = useActivities.getState().getActivityById("groceries")!;
+    const optimisticTransaction = {
+      ...before.transactions[0]!,
+      id: "optimistic-transaction",
+    };
+    useActivities.setState((state) => ({
+      activities: state.activities.map((activity) =>
+        activity.id === before.id
+          ? { ...activity, history: [], transactions: [optimisticTransaction] }
+          : activity,
+      ),
+    }));
+
+    useActivities.getState().handleMutationError({
+      name: "applyTransactionTemplate",
+      variables: { activityId: before.id },
+      rollbackData: {
+        activityId: before.id,
+        transactions: before.transactions,
+        history: before.history,
+      },
+      events: [
+        {
+          type: "addTransaction",
+          payload: { id: optimisticTransaction.id },
+        },
+      ],
+    } as never);
+
+    const restored = useActivities.getState().getActivityById(before.id);
+    expect(restored?.transactions).toEqual(before.transactions);
+    expect(restored?.history).toEqual(history);
+  });
+});

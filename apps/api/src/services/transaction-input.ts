@@ -9,6 +9,23 @@ import { accounts, assets, counterparties, investments, transactions } from "@/t
 
 export type TransactionDb = Pick<typeof db, "select" | "insert">;
 
+const requiredReference = (rows: { id: string }[], reference: string, label: string) => {
+  const id = rows[0]?.id;
+  if (!id) {
+    throw new GraphQLError(`${label} not found for ID "${reference}"`);
+  }
+  return id;
+};
+
+const optionalReference = (
+  rows: { id: string }[],
+  reference: string | null | undefined,
+  label: string,
+) =>
+  reference === null || reference === undefined
+    ? reference
+    : requiredReference(rows, reference, label);
+
 export type TransactionInputArgs = {
   id: string;
   amount: number;
@@ -115,20 +132,26 @@ export async function resolveTransactionReferences(
   ]);
 
   return {
-    fromAccount: fromAccountRow[0]?.id ?? transaction.fromAccount,
-    toAccount: toAccountRow[0]?.id ?? transaction.toAccount,
-    fromAsset: transaction.fromAsset ? fromAssetRow[0]?.id : transaction.fromAsset,
-    toAsset: transaction.toAsset ? toAssetRow[0]?.id : transaction.toAsset,
-    fromCounterparty: transaction.fromCounterparty
-      ? fromCounterpartyRow[0]?.id
-      : transaction.fromCounterparty,
-    toCounterparty: transaction.toCounterparty
-      ? toCounterpartyRow[0]?.id
-      : transaction.toCounterparty,
-    fromInvestment: transaction.fromInvestment
-      ? fromInvestmentRow[0]?.id
-      : transaction.fromInvestment,
-    toInvestment: transaction.toInvestment ? toInvestmentRow[0]?.id : transaction.toInvestment,
+    fromAccount: requiredReference(fromAccountRow, transaction.fromAccount, "From account"),
+    toAccount: requiredReference(toAccountRow, transaction.toAccount, "To account"),
+    fromAsset: optionalReference(fromAssetRow, transaction.fromAsset, "From asset"),
+    toAsset: optionalReference(toAssetRow, transaction.toAsset, "To asset"),
+    fromCounterparty: optionalReference(
+      fromCounterpartyRow,
+      transaction.fromCounterparty,
+      "From counterparty",
+    ),
+    toCounterparty: optionalReference(
+      toCounterpartyRow,
+      transaction.toCounterparty,
+      "To counterparty",
+    ),
+    fromInvestment: optionalReference(
+      fromInvestmentRow,
+      transaction.fromInvestment,
+      "From investment",
+    ),
+    toInvestment: optionalReference(toInvestmentRow, transaction.toInvestment, "To investment"),
   };
 }
 

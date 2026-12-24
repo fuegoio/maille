@@ -1,10 +1,10 @@
+import type { Activity, Transaction } from "@maille/core/activities";
+
 import {
   scaleTransactionTemplateTransactions,
-  type Activity,
-  type Transaction,
   type TransactionTemplate,
   type TransactionTemplateTransaction,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 
 import { applyTemplateHistoryEvents } from "@/lib/history-events";
 import {
@@ -12,11 +12,17 @@ import {
   createTransactionTemplateMutation,
   deleteTransactionTemplateMutation,
   updateTransactionTemplateMutation,
-} from "@/mutations/templates";
+  type TransactionTemplateCrudMutation,
+} from "@/mutations/transactions/templates";
 import { useSync } from "@/stores/sync";
+import { useTemplates } from "@/stores/transactions/templates";
 
 export function useTemplateMutations() {
   const mutate = useSync((state) => state.mutate);
+  const queueTemplateMutation = (mutation: TransactionTemplateCrudMutation) => {
+    useTemplates.getState().handleMutationPending(mutation);
+    mutate(mutation);
+  };
 
   const createTemplate = (input: {
     name: string;
@@ -29,7 +35,8 @@ export function useTemplateMutations() {
       createdAt: now,
       updatedAt: now,
     };
-    mutate({
+    queueTemplateMutation({
+      mutationId: crypto.randomUUID(),
       name: "createTransactionTemplate",
       mutation: createTransactionTemplateMutation,
       variables: {
@@ -50,7 +57,8 @@ export function useTemplateMutations() {
       transactions?: TransactionTemplateTransaction[];
     },
   ) => {
-    mutate({
+    queueTemplateMutation({
+      mutationId: crypto.randomUUID(),
       name: "updateTransactionTemplate",
       mutation: updateTransactionTemplateMutation,
       variables: { id: template.id, ...update },
@@ -69,7 +77,8 @@ export function useTemplateMutations() {
   };
 
   const deleteTemplate = (template: TransactionTemplate) => {
-    mutate({
+    queueTemplateMutation({
+      mutationId: crypto.randomUUID(),
       name: "deleteTransactionTemplate",
       mutation: deleteTransactionTemplateMutation,
       variables: { id: template.id },
@@ -121,6 +130,7 @@ export function useTemplateMutations() {
       rollbackData: {
         activityId: activity.id,
         transactions: activity.transactions,
+        history: activity.history,
       },
       events: [
         ...activity.transactions.map((transaction) => ({

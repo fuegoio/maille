@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { Transaction } from "@maille/core/activities";
 import {
   normalizeTransactionTemplateTransactions,
   scaleTransactionTemplateTransactions,
-  type Transaction,
-} from "@maille/core/activities";
+} from "@maille/core/transactions";
 
 const transaction: Omit<Transaction, "id"> = {
   amount: 40,

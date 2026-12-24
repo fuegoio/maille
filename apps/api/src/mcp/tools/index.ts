@@ -6,7 +6,7 @@ import { registerAssetsReadTools, registerAssetsWriteTools } from "./assets";
 import { registerContactsWriteTools } from "./contacts";
 import { registerLedgerReadTools, registerLedgerWriteTools } from "./ledger";
 import { registerMovementsReadTools, registerMovementsWriteTools } from "./movements";
-import { registerTemplatesReadTools, registerTemplatesWriteTools } from "./templates";
+import { registerTemplatesReadTools, registerTemplatesWriteTools } from "./transactions/templates";
 import { makeGql } from "./shared";
 
 /**
