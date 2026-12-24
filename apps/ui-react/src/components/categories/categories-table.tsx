@@ -149,11 +149,12 @@ export function CategoriesTable() {
                 {subcategories.map((subcategory) => (
                   // The trunk rail sits at the category icon's horizontal
                   // center (half of the 14px mark) and the first rail rises
-                  // to the icon's bottom edge: the row is 44px tall below
-                  // sm and 40px from sm, so the rise is (row - 14) / 2.
+                  // to 4px below the icon's bottom edge: the row is 44px
+                  // tall below sm and 40px from sm, so the rise is
+                  // (row - 14) / 2 - 4.
                   <li
                     key={subcategory.id}
-                    className="relative flex h-9 items-center gap-2 pl-[1.375rem] before:absolute before:inset-y-0 before:left-[7px] before:border-l before:border-border/70 after:absolute after:top-[calc(50%-0.375rem)] after:left-[7px] after:w-3 after:origin-top-left after:rotate-30 after:border-t after:border-border/70 first:before:-top-[15px] last:before:bottom-[calc(50%+0.375rem)] sm:first:before:-top-[13px]"
+                    className="relative flex h-9 items-center gap-2 pl-[1.375rem] before:absolute before:inset-y-0 before:left-[7px] before:border-l before:border-border/70 after:absolute after:top-[calc(50%-0.375rem)] after:left-[7px] after:w-3 after:origin-top-left after:rotate-30 after:border-t after:border-border/70 first:before:-top-[11px] last:before:bottom-[calc(50%+0.375rem)] sm:first:before:-top-[9px]"
                   >
                     <Link
                       to={`/categories/$id/subcategories/$subcategoryId`}
