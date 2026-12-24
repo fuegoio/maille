@@ -17,6 +17,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
 
@@ -125,7 +126,11 @@ export function CategoriesTable() {
               <div className="flex-1" />
 
               <div className="mr-4 text-sm text-muted-foreground">
-                {getNumberOfActivities(category.id)} activities
+                {pluralize(
+                  getNumberOfActivities(category.id),
+                  "activity",
+                  "activities",
+                )}
               </div>
 
               <div className={cn(ledgerAmountClassName, "w-32 text-sm")}>

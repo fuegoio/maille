@@ -19,6 +19,10 @@ interface SummaryPanelProps {
  * rail reading "Summary" down its edge — the same component, expanded
  * by a width transition when opened, contracted when closed.
  *
+ * The panel is a detached surface: margins split it from the main
+ * container and inset it from the window edges, and it carries its own
+ * rounded hairline border instead of sharing the content's edge.
+ *
  * The page's inset is a @container; below 45rem of it the panel takes
  * the full width instead of squeezing the content column unreadably
  * (the sidebar has already taken its share of the viewport). Pages
@@ -38,7 +42,7 @@ export function SummaryPanel({
       data-slot="summary-panel"
       aria-label={title}
       className={cn(
-        "flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden border-l bg-card transition-[width] duration-150 ease-out motion-reduce:transition-none",
+        "my-2 mr-2 ml-2 flex h-[calc(100%-1rem)] min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card transition-[width] duration-150 ease-out motion-reduce:transition-none",
         open
           ? width === "md"
             ? "@min-[45rem]:w-[26rem]"

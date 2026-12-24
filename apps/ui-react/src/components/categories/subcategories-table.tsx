@@ -7,6 +7,7 @@ import {
   ledgerRowClassName,
 } from "@/components/shared/ledger-table";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
 
@@ -79,7 +80,11 @@ export function SubcategoriesTable({ categoryId }: { categoryId: string }) {
           </div>
 
           <Badge className="ml-4" variant="outline">
-            {getNumberOfActivities(subcategory.id)} activities
+            {pluralize(
+              getNumberOfActivities(subcategory.id),
+              "activity",
+              "activities",
+            )}
           </Badge>
 
           <div className="flex-1" />

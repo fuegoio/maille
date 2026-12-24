@@ -10,7 +10,7 @@ colors:
   primary-foreground: "#f8fbf8"
   secondary: "#ebf0eb"
   muted: "#ebf0eb"
-  muted-foreground: "#535e53"
+  muted-foreground: "#475046"
   accent: "#e1ebe1"
   destructive: "#c92324"
   border: "#ccd3cc"
@@ -27,7 +27,7 @@ colors:
   primary-dark: "#63b376" # Ledger Green, dark theme
   secondary-dark: "#202620"
   muted-dark: "#202620"
-  muted-foreground-dark: "#9ea89e"
+  muted-foreground-dark: "#b2bab2"
   destructive-dark: "#f3625d"
   border-dark: "#eff3ef24"
   sidebar-dark: "#090e09"
@@ -69,10 +69,10 @@ typography:
     fontWeight: 500
     lineHeight: 1
 rounded:
-  sm: "0px"
-  md: "2px"
-  lg: "4px"
-  xl: "8px"
+  sm: "2px"
+  md: "4px"
+  lg: "6px"
+  xl: "10px"
   2xl: "12px"
   full: "9999px"
 spacing:
@@ -116,7 +116,7 @@ components:
   popover:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.2xl}"
     padding: "8px"
   sidebar:
     backgroundColor: "{colors.sidebar}"
@@ -157,14 +157,15 @@ The palette is a near-monochrome, green-tinted neutral ramp with one saturated v
 - **Background** (light `oklch(0.985 0.004 145)`; dark `oklch(0.18 0.012 145)`): subtly green-tinted app canvas.
 - **Card / Popover** (light `oklch(0.995 0.002 145)`; dark `oklch(0.2 0.012 145)`, popover slightly lifted): raised surfaces.
 - **Foreground** (light `oklch(0.18 0.012 145)`; dark `oklch(0.96 0.006 145)`): warm-black body text.
-- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.26 0.014 145)`) with **Muted Foreground** (light `oklch(0.47 0.022 145)`; dark `oklch(0.72 0.018 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA.
+- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.26 0.014 145)`) with **Muted Foreground** (light `oklch(0.42 0.02 145)`; dark `oklch(0.78 0.015 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA with margin (≈8:1 light, ≈9:1 dark on the canvas) — muted text stays readable at label sizes.
 - **Border** (light `oklch(0.86 0.012 145)`; dark `oklch(0.96 0.006 145 / 14%)`): the 1px ruled line — the most important mark in the system.
 
 ### Semantic
 
 - **Destructive** (light `oklch(0.577 0.245 27.3)`; dark `oklch(0.704 0.191 22.2)`): delete, over-drawn funds, negative remaining balances. Negative amounts also use it in tables.
 - **Chart ramp** (chart-1 through chart-5): green monochrome ramp from `oklch(0.78 0.08 150)` to `oklch(0.3 0.065 150)`, for data visualization only.
-- **Activity type colors** (used sparingly in charts and marks): semantic `activity-revenue`, `activity-expense`, `activity-investment`, and `activity-neutral` tokens adapt to both themes. Reconciliation warnings use the separate `warning` token.
+- **Activity type colors** (used sparingly in charts and marks): semantic `activity-revenue`, `activity-expense`, `activity-investment`, and `activity-neutral` tokens adapt to both themes. Reconciliation warnings use the separate `warning` token. Account types carry their own `account-*` hues.
+- **The Quiet-Hue Rule.** Type hues other than revenue/expense (investment, asset, bank, liabilities, assets) carry roughly half chroma, so marks read as quiet tints; every light-theme mark still clears 3:1 non-text contrast. Full saturation is reserved for revenue, expense, destructive, warning, and primary actions.
 
 ### Named Rules
 
@@ -218,7 +219,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Buttons
 
-- **Shape:** rounded `{rounded.lg}` (4px). Heights: default 32px (`h-8`), `lg` 36px (`h-9`, page-level primary actions), `sm` 28px, `xs` 24px; icon buttons from `size-8` down to `icon-xs` `size-6` for table row actions.
+- **Shape:** rounded `{rounded.lg}` (6px). Heights: default 32px (`h-8`), `lg` 36px (`h-9`, page-level primary actions), `sm` 28px, `xs` 24px; icon buttons from `size-8` down to `icon-xs` `size-6` for table row actions.
 - **Primary:** Ledger Green fill, high-contrast foreground, `gap-2` icon+label.
 - **Hover:** primary darkens slightly (default shadcn `hover:opacity-90` treatment); ghost/outline use `hover:bg-muted/50`.
 - **Secondary / Outline:** `border` hairline + transparent bg; **Ghost:** transparent, text-only, used in table rows where hover reveals actions (`opacity-0 group-hover:opacity-100`).
@@ -230,7 +231,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Cards / Containers
 
-- **Corner:** `{rounded.xl}` (8px); dense controls and charts use 0–2px corners.
+- **Corner:** `{rounded.xl}` (10px); dense controls and charts use 0–6px corners. Dialogs and popovers float at `{rounded.2xl}` (12px), menus at `{rounded.xl}` (10px).
 - **Background:** `card` token; in dense table views, skip the card — the table IS the page, with `border-b` row dividers.
 - **Border:** 1px `--border` on tables (`border-b` per row), full borders on isolated cards.
 - **Shadow:** none in-page (see Elevation).
@@ -245,7 +246,8 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Navigation
 
-- **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. Triggers collapse on mobile.
+- **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. The logo mark renders muted — Ledger Green stays reserved for action and active state. Triggers collapse on mobile.
+- **Summary rail:** a detached surface — margins split it from the main container and inset it from the window edges, and it carries its own `{rounded.xl}` hairline border instead of sharing the content's edge.
 - **Header strip:** `h-8 border-b bg-muted/35 text-xs font-medium text-muted-foreground` column header row above tables — the ledger's ruled header.
 - **Page header:** `h-12 border-b bg-card` with breadcrumb left, actions right (primary action last, Ledger Green).
 

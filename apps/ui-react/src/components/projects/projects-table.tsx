@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { ProjectIcon } from "@/lib/icons";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { getActivityTypeTotalForProject } from "@/logic/activities";
 import { useActivities, ACTIVITY_TYPES_COLOR } from "@/stores/activities";
@@ -75,8 +76,11 @@ export function ProjectsTable() {
 
           {/* Activities count */}
           <div className="mr-4 hidden w-32 items-center justify-end text-right font-mono text-sm text-muted-foreground lg:flex">
-            {activities.filter((a) => a.project === project.id).length}{" "}
-            activities
+            {pluralize(
+              activities.filter((a) => a.project === project.id).length,
+              "activity",
+              "activities",
+            )}
           </div>
 
           {/* Revenue */}

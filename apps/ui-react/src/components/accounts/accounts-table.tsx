@@ -19,6 +19,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { getAccountBalanceAtDate } from "@/logic/accounts";
 import { getAssetsAccountEstimation } from "@/logic/assets";
@@ -242,7 +243,10 @@ export function AccountsTable() {
 
                   <div className="flex-1" />
                   <div className="mr-4 text-sm text-muted-foreground">
-                    {getTransactionsLinkedToAccount(account.id)} transactions
+                    {pluralize(
+                      getTransactionsLinkedToAccount(account.id),
+                      "transaction",
+                    )}
                   </div>
 
                   <div
