@@ -256,7 +256,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 - **Rows:** `border-b px-4 sm:px-6` with `hover:bg-accent/60` (the shared `ledgerRowClassName`), full-row click navigation. Height follows density: `h-12` on foundation lists, `h-10` in the dense daily-loop tables, `h-9` in compact overviews.
 - **Column headers:** the header strip above (The Quiet Header Rule).
-- **Group titles:** foldable group headers are section titles, not column labels — `text-sm font-semibold text-foreground` on the `bg-muted/35` band, with the chevron, marker and row count kept muted beside them. Parent breadcrumb labels stay quiet (`text-xs` muted) so the current group always leads. Rows beneath never out-shout their group.
+- **Group titles:** foldable group headers read at the same weight as row names — `text-sm font-medium text-foreground` on the `bg-muted/35` band, with the chevron, marker and row count kept muted beside them. Parent breadcrumb labels stay quiet (`text-xs` muted) so the current group always leads. The band and structure carry the sectioning; the title itself never out-shouts the rows.
 - **Numbers:** monospaced, right-aligned, fixed-width columns (`w-32 text-right`).
 - **Row actions:** ghost icon buttons revealed on hover, right-aligned.
 - **Empty state:** `Empty` component with muted icon, title, one-line description, and one primary CTA.
