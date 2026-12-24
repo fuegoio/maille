@@ -291,10 +291,11 @@ export function getAccountSpreadAcrossFunds(
 }
 
 /**
- * Every account's default fund: the fund holding the largest share of the
- * account's balance, Untracked excluded. Accounts no fund claims map to
- * null — their money is all Untracked, so new transactions on them stay
- * unclassified. One positions replay answers for all accounts at once.
+ * Every account's default fund: the account's stored defaultFund when one is
+ * set, otherwise the fund holding the largest share of the account's
+ * balance, Untracked excluded. Accounts no fund claims map to null — their
+ * money is all Untracked, so new transactions on them stay unclassified. One
+ * positions replay answers for all accounts at once.
  */
 export const getDefaultFundByAccount = (
   input: Parameters<typeof toPositionsInput>[0],

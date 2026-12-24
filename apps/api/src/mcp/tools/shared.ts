@@ -37,7 +37,7 @@ export const page = <T>(items: T[], limit: number, offset = 0) => ({
 export const byDateDesc = (a: { date: string }, b: { date: string }) =>
   b.date.localeCompare(a.date);
 
-export const ACCOUNT = `id name type movements default startingBalance startingCashBalance
+export const ACCOUNT = `id name type movements default startingBalance startingCashBalance defaultFund
   sharing { sharedWith role proportion }`;
 export const MOVEMENT = `id date name amount account status activities { id activity amount }`;
 export const TRANSACTION = `id amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity

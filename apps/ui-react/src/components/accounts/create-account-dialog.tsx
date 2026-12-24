@@ -105,6 +105,7 @@ export function CreateAccountDialog({
                 ? (data.startingCashBalance ?? null)
                 : null,
               movements: data.movements,
+              defaultFund: null,
             },
           },
         ],
