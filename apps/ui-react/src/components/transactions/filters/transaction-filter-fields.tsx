@@ -1,3 +1,4 @@
+import { flattenFundTree } from "@maille/core/funds";
 import {
   type TransactionFilter,
   TransactionFilterFields,
@@ -10,10 +11,14 @@ import {
 
 import type { FilterFieldDefinition } from "@/components/shared/filter-field-editor";
 
+import { useFunds } from "@/stores/funds";
+
 import { TransactionFilterIcons } from "./transaction-filters-icons";
 
-export const TRANSACTION_FILTER_FIELDS: FilterFieldDefinition<TransactionFilter>[] =
-  TransactionFilterFields.map(
+export function useTransactionFilterFields(): FilterFieldDefinition<TransactionFilter>[] {
+  const funds = useFunds((state) => state.funds);
+
+  return TransactionFilterFields.map(
     (field): FilterFieldDefinition<TransactionFilter> => {
       const base = { ...field, icon: TransactionFilterIcons[field.value] };
       switch (field.value) {
@@ -61,6 +66,42 @@ export const TRANSACTION_FILTER_FIELDS: FilterFieldDefinition<TransactionFilter>
               ],
             },
           };
+        case "fund":
+          return {
+            ...base,
+            operators: TransactionFilterMultipleOperators,
+            input: {
+              type: "multiple",
+              pluralLabel: "funds",
+              options: [
+                ...flattenFundTree(funds).map(({ fund, depth }) => ({
+                  value: fund.id,
+                  label: fund.name,
+                  marker: (
+                    <span
+                      aria-hidden
+                      className="size-3 shrink-0 rounded-sm"
+                      style={{
+                        backgroundColor: fund.color,
+                        marginLeft: depth > 0 ? `${depth * 8}px` : undefined,
+                      }}
+                    />
+                  ),
+                })),
+                {
+                  value: "untracked",
+                  label: "Untracked",
+                  marker: (
+                    <span
+                      aria-hidden
+                      className="size-3 shrink-0 rounded-sm bg-muted-foreground/40"
+                    />
+                  ),
+                },
+              ],
+            },
+          };
       }
     },
   );
+}

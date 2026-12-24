@@ -59,6 +59,7 @@ export function ExportTransactionsButton({
             amount: row.amount,
             direction: row.direction,
             status: row.activity.status,
+            fundIds: row.fundIds,
           }),
         )
         .every((matched) => matched),

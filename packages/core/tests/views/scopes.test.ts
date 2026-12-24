@@ -38,6 +38,7 @@ describe("transaction filters", () => {
     amount: 100,
     direction: "in" as const,
     status: "completed",
+    fundIds: [null] as (string | null)[],
   };
 
   it("filters by amount operators", () => {
@@ -68,6 +69,28 @@ describe("transaction filters", () => {
     expect(
       verifyTransactionFilter({ field: "status", operator: "is not", value: ["completed"] }, row),
     ).toBe(false);
+  });
+
+  it("filters by fund", () => {
+    const fundRow = { ...row, fundIds: ["fund-1", null] as (string | null)[] };
+    expect(
+      verifyTransactionFilter({ field: "fund", operator: "is any of", value: ["fund-1"] }, fundRow),
+    ).toBe(true);
+    expect(
+      verifyTransactionFilter(
+        { field: "fund", operator: "is any of", value: ["untracked"] },
+        fundRow,
+      ),
+    ).toBe(true);
+    expect(
+      verifyTransactionFilter({ field: "fund", operator: "is any of", value: ["fund-2"] }, fundRow),
+    ).toBe(false);
+    expect(
+      verifyTransactionFilter({ field: "fund", operator: "is not", value: ["fund-1"] }, fundRow),
+    ).toBe(false);
+    expect(
+      verifyTransactionFilter({ field: "fund", operator: "is not", value: ["fund-2"] }, fundRow),
+    ).toBe(true);
   });
 
   it("keeps rows when the filter has no value yet", () => {
