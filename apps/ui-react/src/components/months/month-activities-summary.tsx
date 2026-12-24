@@ -2,6 +2,7 @@ import { ActivityType } from "@maille/core/activities";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
+import { MonthBudgetRing } from "@/components/budgets/month-budget-ring";
 import {
   Tooltip,
   TooltipContent,
@@ -108,6 +109,11 @@ export function MonthActivitiesSummary({
               </div>
 
               <div className="flex items-center">
+                <MonthBudgetRing
+                  monthDate={monthDate}
+                  type={activityType.type}
+                  category={null}
+                />
                 <div
                   className={cn("mr-4 text-sm text-muted-foreground", {
                     "hidden group-hover:block":

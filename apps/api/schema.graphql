@@ -106,6 +106,42 @@ type AssetValuation {
   value: Float!
 }
 
+type Budget {
+  adjustments: [BudgetAdjustment!]!
+  carryoverWindow: Int
+  category: String
+  endDate: Date
+  id: String!
+  levels: [BudgetLevel!]!
+  name: String
+  overrides: [BudgetOverride!]!
+  period: String!
+  startDate: Date!
+  type: String!
+}
+
+type BudgetAdjustment {
+  budget: String!
+  date: Date!
+  delta: Float!
+  id: String!
+  note: String
+}
+
+type BudgetLevel {
+  amount: Float!
+  budget: String!
+  effectiveFrom: Date!
+  id: String!
+}
+
+type BudgetOverride {
+  amount: Float!
+  budget: String!
+  id: String!
+  periodStart: Date!
+}
+
 type Contact {
   contact: ContactUser!
   createdAt: Date!
@@ -264,6 +300,8 @@ type MovementActivity {
 
 type Mutation {
   addAssetValuation(asset: String!, date: Date!, id: String!, value: Float!): AssetValuation!
+  addBudgetAdjustment(budget: String!, date: Date!, delta: Float!, id: String!, note: String): BudgetAdjustment!
+  addBudgetLevel(amount: Float!, budget: String!, effectiveFrom: Date!, id: String!): BudgetLevel!
   addInvestmentPrice(date: Date!, id: String!, investment: String!, price: Float!): InvestmentPrice!
   addTransaction(activityId: String!, amount: Float!, fromAccount: String!, fromAsset: String, fromCounterparty: String, fromInvestment: String, fromQuantity: Float, fundMoves: [FundMoveInput!], id: String!, toAccount: String!, toAsset: String, toCounterparty: String, toInvestment: String, toQuantity: Float): Transaction!
   applyTransactionTemplate(activityId: String!, amount: Float, templateId: String!): [Transaction!]!
@@ -273,6 +311,7 @@ type Mutation {
   createActivitySubCategory(category: String!, emoji: String, id: String!, name: String!): ActivitySubCategory!
   createAsset(account: String!, description: String, id: String!, location: String, name: String!): Asset!
   createAssetDepreciation(asset: String!, basis: Float!, category: String, expenseAccount: String!, id: String!, method: String!, months: Int!, startMonth: Date!, subcategory: String): AssetDepreciation!
+  createBudget(carryoverWindow: Int, category: String, endDate: Date, id: String!, name: String, period: String!, startDate: Date!, type: String!): Budget!
   createContact(contact: String!, id: String!): Contact!
   createCounterparty(account: String!, contact: String, description: String, id: String!, initialBalance: Float, name: String!): Counterparty!
   createFund(color: String, endDate: Date, id: String!, name: String!, parentFund: String, startDate: Date): Fund!
@@ -289,6 +328,7 @@ type Mutation {
   deleteAsset(id: String!): DeleteAssetResponse!
   deleteAssetDepreciation(id: String!): DeleteAssetDepreciationResponse!
   deleteAssetValuation(id: String!): Boolean!
+  deleteBudget(id: String!): String!
   deleteContact(id: String!): Boolean!
   deleteCounterparty(id: String!): Boolean!
   deleteFund(id: String!): Boolean!
@@ -300,6 +340,10 @@ type Mutation {
   deleteTransaction(activityId: String!, id: String!): DeleteTransactionResponse!
   deleteTransactionTemplate(id: String!): Boolean!
   deleteView(id: String!): Boolean!
+  removeBudgetAdjustment(id: String!): String!
+  removeBudgetLevel(id: String!): String!
+  removeBudgetOverride(id: String!): String!
+  setBudgetOverride(amount: Float!, budget: String!, id: String!, periodStart: Date!): BudgetOverride!
   setFundAllocations(allocations: [FundAllocationInput!]!, fund: String!): [FundAllocation!]!
   shareAccount(id: String!, userId: String!): Account!
   shareActivity(id: String!, userId: String!): [ActivitySharing!]!
@@ -310,6 +354,7 @@ type Mutation {
   updateAsset(account: String, description: String, id: String!, location: String, name: String): Asset!
   updateAssetDepreciation(basis: Float, category: String, expenseAccount: String, id: String!, months: Int, startMonth: Date, subcategory: String): AssetDepreciation!
   updateAssetValuation(date: Date, id: String!, value: Float): AssetValuation!
+  updateBudget(carryoverWindow: Int, category: String, endDate: Date, id: String!, name: String, period: String, startDate: Date, type: String): Budget!
   updateCounterparty(contact: String, description: String, id: String!, initialBalance: Float, name: String): Counterparty!
   updateFund(color: String, endDate: Date, id: String!, name: String, parentFund: String, startDate: Date): Fund!
   updateInvestment(account: String, description: String, id: String!, initialPrice: Float, initialQuantity: Float, name: String, symbol: String): Investment!
@@ -338,6 +383,7 @@ type Query {
   assetDepreciations: [AssetDepreciation!]!
   assetValuations: [AssetValuation!]!
   assets: [Asset!]!
+  budgets: [Budget!]!
   contacts: [Contact!]!
   counterparties: [Counterparty!]!
   events(lastSync: Float!): [Event!]!

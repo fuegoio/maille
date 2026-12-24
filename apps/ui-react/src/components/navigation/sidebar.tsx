@@ -13,6 +13,7 @@ import {
 import {
   AccountIcon,
   ActivityIcon,
+  BudgetIcon,
   CategoryIcon,
   FundIcon,
   MovementIcon,
@@ -46,6 +47,11 @@ const data = {
           url: "/months/past",
         },
       ],
+    },
+    {
+      title: "Budgets",
+      url: "/budgets",
+      icon: BudgetIcon,
     },
   ],
   navLinks: [

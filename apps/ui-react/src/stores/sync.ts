@@ -16,6 +16,7 @@ import { useAccounts } from "./accounts";
 import { useActivities } from "./activities";
 import { useAssets } from "./assets";
 import { useAuth } from "./auth";
+import { useBudgets } from "./budgets";
 import { useContacts } from "./contacts";
 import { useCounterparties } from "./counterparties";
 import { useCustomViews } from "./customViews";
@@ -76,6 +77,7 @@ export const useSync = create<SyncState>()(
             useActivities.getState().handleEvent(event);
             useMovements.getState().handleEvent(event);
             useAccounts.getState().handleEvent(event);
+            useBudgets.getState().handleEvent(event);
             useProjects.getState().handleEvent(event);
             useFunds.getState().handleEvent(event);
             useAssets.getState().handleEvent(event);
@@ -118,6 +120,10 @@ export const useSync = create<SyncState>()(
             mutation.variables as Record<string, unknown>,
           );
           useActivities.getState().handleMutationSuccess({
+            ...mutation,
+            result,
+          } as Mutation);
+          useBudgets.getState().handleMutationSuccess({
             ...mutation,
             result,
           } as Mutation);
@@ -190,6 +196,7 @@ export const useSync = create<SyncState>()(
           });
           console.error(e);
           useActivities.getState().handleMutationError(mutation);
+          useBudgets.getState().handleMutationError(mutation);
           useMovements.getState().handleMutationError(mutation);
           useProjects.getState().handleMutationError(mutation);
           useFunds.getState().handleMutationError(mutation);
@@ -234,6 +241,7 @@ export const useSync = create<SyncState>()(
           .forEach((event) => {
             useActivities.getState().handleEvent(event);
             useMovements.getState().handleEvent(event);
+            useBudgets.getState().handleEvent(event);
             useProjects.getState().handleEvent(event);
             useFunds.getState().handleEvent(event);
             useAccounts.getState().handleEvent(event);
@@ -294,6 +302,7 @@ export const useSync = create<SyncState>()(
 
           useActivities.getState().handleEvent(event);
           useMovements.getState().handleEvent(event);
+          useBudgets.getState().handleEvent(event);
           useProjects.getState().handleEvent(event);
           useFunds.getState().handleEvent(event);
           useAccounts.getState().handleEvent(event);
