@@ -41,10 +41,12 @@ function AccountsPage() {
         </CreateAccountDialog>
       </PageBar>
 
-      <LedgerHeaderStrip>
+      {/* gap-0 + the Transactions margin mirror the row's cells so the
+          labels sit exactly over the numbers. */}
+      <LedgerHeaderStrip className="gap-0">
         <div>Account</div>
         <div className="flex-1" />
-        <div className="text-right">Transactions</div>
+        <div className="mr-4 text-right">Transactions</div>
         <div className="hidden w-32 text-right sm:block">Estimation</div>
         <div className="w-32 text-right">Balance</div>
       </LedgerHeaderStrip>

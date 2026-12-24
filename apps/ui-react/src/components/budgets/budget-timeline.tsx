@@ -2,12 +2,19 @@ import type { BudgetOverride } from "@maille/core/budgets";
 
 import { addBudgetPeriods, startOfBudgetPeriod } from "@maille/core/budgets";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Trash2 } from "lucide-react";
+import {
+  Calendar,
+  CalendarCheck,
+  CalendarClock,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { BudgetDetails } from "@/stores/budgets";
 
 import { AmountInput } from "@/components/ui/amount-input";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -135,6 +142,7 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
           const isCurrent =
             row.periodStart.getTime() === currentStart.getTime();
           const isFuture = row.periodStart > currentStart;
+          const isPast = row.periodStart < currentStart;
           const override = budget.overrides.find(
             (o) => o.periodStart.getTime() === row.periodStart.getTime(),
           );
@@ -148,16 +156,28 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
                 isFuture && "text-muted-foreground",
               )}
             >
-              <div className="min-w-40 flex-1 text-sm whitespace-nowrap">
+              <div className="flex min-w-40 flex-1 items-center text-sm whitespace-nowrap">
                 <Link
                   to="/months/$month"
                   params={{
                     month: `${row.periodStart.getMonth() + 1}-${row.periodStart.getFullYear()}`,
                   }}
-                  className="underline-offset-2 hover:underline"
+                  className="flex items-center gap-1.5 underline-offset-2 hover:underline"
                 >
+                  {isPast && (
+                    <CalendarCheck className="size-4 text-muted-foreground" />
+                  )}
+                  {isFuture && (
+                    <CalendarClock className="size-4 text-muted-foreground" />
+                  )}
+                  {isCurrent && <Calendar className="size-4 text-primary" />}
                   {formatPeriodStart(row.periodStart, budget.period)}
                 </Link>
+                {isCurrent && (
+                  <Badge variant="outline" className="ml-2">
+                    Current
+                  </Badge>
+                )}
                 {override && (
                   <span className="ml-2 text-xs text-muted-foreground">
                     overridden

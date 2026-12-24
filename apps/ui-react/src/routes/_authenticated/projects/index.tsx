@@ -41,12 +41,16 @@ function ProjectsPage() {
         </CreateProjectDialog>
       </PageBar>
 
-      <LedgerHeaderStrip>
+      {/* gap-0 + cells mirroring the row's margins: the strip's default
+          gap-4 would offset the labels from the amount columns. The row
+          also has an Asset column the header was missing. */}
+      <LedgerHeaderStrip className="gap-0">
         <div>Project</div>
         <div className="flex-1" />
         <div className="mr-4 hidden w-32 text-right lg:block">Activities</div>
         <div className="mr-4 hidden w-32 text-right sm:block">Revenue</div>
         <div className="mr-4 hidden w-32 text-right lg:block">Investment</div>
+        <div className="mr-4 hidden w-32 text-right lg:block">Asset</div>
         <div className="mr-4 w-32 text-right">Expenses</div>
         <div className="hidden w-32 text-right lg:block">Neutral</div>
       </LedgerHeaderStrip>
