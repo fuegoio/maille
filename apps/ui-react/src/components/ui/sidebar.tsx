@@ -322,7 +322,9 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn("group", className)}
+      // Desktop toggles via the rail (click or drag); the trigger is the
+      // mobile affordance only, where the sidebar is a sheet with no rail.
+      className={cn("group md:hidden", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -399,8 +401,8 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
         // The rail spans the full window height while the inset main container
         // starts 8px in (m-2/p-2); fade the hover/drag line so it never appears
-        // above or below the container, emerging and dissolving at its edges.
-        "[mask-image:linear-gradient(to_bottom,transparent_0,transparent_8px,black_24px,black_calc(100%_-_24px),transparent_calc(100%_-_8px),transparent_100%)]",
+        // above or below the container, dissolving gradually at its edges.
+        "[mask-image:linear-gradient(to_bottom,transparent_0,transparent_8px,black_64px,black_calc(100%_-_64px),transparent_calc(100%_-_8px),transparent_100%)]",
         isDragging && "after:bg-sidebar-border",
         className,
       )}
