@@ -95,10 +95,10 @@ function ProjectPage({ project }: { project: Project }) {
       {
         key: `project:${projectId}`,
         label: (
-          <>
-            <EntityIcon value={project.emoji} className="mr-1" />
-            <span>{project.name}</span>
-          </>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <EntityIcon value={project.emoji} />
+            <span className="truncate">{project.name}</span>
+          </span>
         ),
         title: project.name,
         target: { to: "/projects/$id", params: { id: projectId } },
