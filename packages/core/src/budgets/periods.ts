@@ -3,6 +3,7 @@ import {
   addMonths,
   addWeeks,
   addYears,
+  format,
   startOfDay,
   startOfMonth,
   startOfWeek,
@@ -66,5 +67,10 @@ export const budgetPeriodsBetween = (from: Date, to: Date, period: BudgetPeriod)
   return starts;
 };
 
-/** A stable key for a period start, used to match overrides and levels. */
-export const budgetPeriodKey = (periodStart: Date): string => periodStart.toISOString();
+/**
+ * A stable local-calendar-day key for a period start, used to match
+ * overrides and levels. Dates round-trip through the API as UTC midnights
+ * while period math is local, so matching compares calendar days rather
+ * than exact instants.
+ */
+export const budgetPeriodKey = (periodStart: Date): string => format(periodStart, "yyyy-MM-dd");

@@ -271,3 +271,22 @@ describe("computeBudgetSeries — targets and range", () => {
     expect(rows[1]!.remaining).toBe(50);
   });
 });
+
+describe("computeBudgetSeries — calendar-day matching", () => {
+  it("matches overrides by calendar day, not exact instant", () => {
+    // Clients anchor dates to local midnights, but matching must not depend
+    // on the time of day: any instant on the period's first day matches.
+    const midday = new Date(2026, 1, 1, 15, 30);
+    const rows = series(
+      budget(),
+      [],
+      new Date(2026, 0, 1),
+      new Date(2026, 2, 31),
+      [level(100, new Date(2026, 0, 1))],
+      [override(midday, 500)],
+    );
+    expect(rows[0]!.allowance).toBe(100);
+    expect(rows[1]!.allowance).toBe(500);
+    expect(rows[2]!.allowance).toBe(100);
+  });
+});

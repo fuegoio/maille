@@ -3,6 +3,7 @@ import _ from "lodash";
 import {
   addBudgetPeriods,
   budgetPeriodEnd,
+  budgetPeriodKey,
   budgetPeriodsBetween,
   startOfBudgetPeriod,
 } from "./periods";
@@ -49,7 +50,9 @@ const resolveAllowance = (
   levels: BudgetLevel[],
   overrides: BudgetOverride[],
 ): number => {
-  const override = overrides.find((o) => o.periodStart.getTime() === periodStart.getTime());
+  const override = overrides.find(
+    (o) => budgetPeriodKey(o.periodStart) === budgetPeriodKey(periodStart),
+  );
   if (override) return override.amount;
 
   let amount = 0;
