@@ -1,6 +1,7 @@
 import type { BudgetOverride } from "@maille/core/budgets";
 
 import { addBudgetPeriods, startOfBudgetPeriod } from "@maille/core/budgets";
+import { Link } from "@tanstack/react-router";
 import { Pencil, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -21,6 +22,7 @@ import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { getGraphQLDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
+  BUDGET_PERIOD_NOUNS,
   computeRows,
   formatPeriodStart,
   useBudgetActivities,
@@ -116,7 +118,9 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
       <h2 className="text-sm font-medium">Timeline</h2>
       <div className="overflow-x-auto border-y">
         <div className="flex h-8 items-center gap-4 border-b bg-muted/35 px-2 text-xs font-medium text-muted-foreground">
-          <div className="w-40">Period</div>
+          <div className="min-w-40 flex-1">
+            {BUDGET_PERIOD_NOUNS[budget.period]}
+          </div>
           <div className="w-24 text-right">Allowance</div>
           <div className="w-24 text-right">Spent</div>
           <div className="w-24 text-right">Planned</div>
@@ -144,8 +148,16 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
                 isFuture && "text-muted-foreground",
               )}
             >
-              <div className="w-40 text-sm whitespace-nowrap">
-                {formatPeriodStart(row.periodStart, budget.period)}
+              <div className="min-w-40 flex-1 text-sm whitespace-nowrap">
+                <Link
+                  to="/months/$month"
+                  params={{
+                    month: `${row.periodStart.getMonth() + 1}-${row.periodStart.getFullYear()}`,
+                  }}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {formatPeriodStart(row.periodStart, budget.period)}
+                </Link>
                 {override && (
                   <span className="ml-2 text-xs text-muted-foreground">
                     overridden

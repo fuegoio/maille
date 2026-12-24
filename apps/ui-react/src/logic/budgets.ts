@@ -33,6 +33,14 @@ export const BUDGET_PERIOD_LABELS = {
   year: "Yearly",
 } as const;
 
+/** Singular noun for a period column header: "Month" for monthly budgets. */
+export const BUDGET_PERIOD_NOUNS: Record<BudgetPeriod, string> = {
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  year: "Year",
+};
+
 /** A human label for a period start: "March 2026", "Week of Mar 9", ... */
 export const formatPeriodStart = (
   periodStart: Date,

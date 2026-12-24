@@ -39,7 +39,9 @@ function BudgetsPage() {
         </CreateBudgetDialog>
       </PageBar>
 
-      <LedgerHeaderStrip>
+      {/* gap-0: the strip's default gap-4 would offset the amount
+          labels from the row's adjacent amount cells. */}
+      <LedgerHeaderStrip className="gap-0">
         <div>Budget</div>
         <div className="flex-1" />
         <div className="hidden w-32 text-right sm:block">Available</div>
