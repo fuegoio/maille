@@ -48,6 +48,23 @@ the tracked balance-sheet boundary:
 | Vacation  | Untracked | Release or consume Vacation money        |
 | Vacation  | Emergency | Reassign purpose without moving accounts |
 
+## Default fund
+
+Each balance account has a **default fund**: the fund new transactions on that
+account classify into automatically, so an expense lands in the right purpose
+without you picking a fund every time.
+
+The default fund is **automatic** unless you pin one: Maille derives it from
+the fund holding the largest share of the account's current balance. An account
+no fund claims has no default, and its new money stays Untracked.
+
+You can pin a specific fund in the account's settings (**Default fund**), or
+clear the pin to return to automatic. Pinning is a classification default only
+— it does not move money or change the account's fund composition. The same
+field is available over MCP as `defaultFund` on `create_account` and
+`update_account` (pass `null` to clear it), and is returned by
+`get_ledger_overview`.
+
 ## Hierarchy
 
 Funds can form a tree. A parent fund's tree balance includes all descendants.

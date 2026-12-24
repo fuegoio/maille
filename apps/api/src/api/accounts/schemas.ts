@@ -20,6 +20,7 @@ AccountSchema.implement({
       nullable: true,
     }),
     movements: t.exposeBoolean("movements"),
+    defaultFund: t.exposeString("defaultFund", { nullable: true }),
     sharing: t.field({
       type: [AccountSharingSchema],
       resolve: async (parent) => {

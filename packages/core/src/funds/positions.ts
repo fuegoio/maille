@@ -28,7 +28,7 @@ export type FundComposition = Map<string | null, number>;
 export type DatedTransactions = { date: Date; transactions: Transaction[] }[];
 
 export type PositionsInput = {
-  accounts: Pick<Account, "id" | "type" | "startingBalance">[];
+  accounts: Pick<Account, "id" | "type" | "startingBalance" | "defaultFund">[];
   funds: Fund[];
   fundAllocations: FundAllocation[];
   activities: DatedTransactions;

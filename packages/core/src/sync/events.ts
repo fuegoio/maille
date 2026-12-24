@@ -287,6 +287,7 @@ export interface CreateAccountEvent extends BaseSyncEvent {
     startingBalance: number | null;
     startingCashBalance: number | null;
     movements: boolean;
+    defaultFund: string | null;
     sharing?: AccountSharing[];
   };
 }
@@ -299,6 +300,7 @@ export interface UpdateAccountEvent extends BaseSyncEvent {
     startingBalance?: number | null;
     startingCashBalance?: number | null;
     movements?: boolean;
+    defaultFund?: string | null;
     sharing?: AccountSharing[];
   };
 }

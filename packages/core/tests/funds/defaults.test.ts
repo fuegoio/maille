@@ -15,10 +15,12 @@ const account = (
   id: string,
   type: AccountType = AccountType.BANK_ACCOUNT,
   startingBalance = 0,
-): Pick<Account, "id" | "type" | "startingBalance"> => ({
+  defaultFund: string | null = null,
+): Pick<Account, "id" | "type" | "startingBalance" | "defaultFund"> => ({
   id,
   type,
   startingBalance,
+  defaultFund,
 });
 
 const fund = (id: string, startDate: Date | null = null): Fund => ({
@@ -118,6 +120,32 @@ describe("getDefaultFundByAccount", () => {
       }),
     );
     expect(defaults.get("checking")).toBe(null);
+  });
+
+  it("a stored defaultFund wins over the largest-share attribution", () => {
+    // Checking's largest share is house, but its owner pinned liquid.
+    const defaults = getDefaultFundByAccount(
+      build({
+        accounts: [
+          account("checking", AccountType.BANK_ACCOUNT, 1000, "liquid"),
+          account("savings", AccountType.BANK_ACCOUNT),
+          account("cash", AccountType.BANK_ACCOUNT, 50),
+          account("groceries", AccountType.EXPENSE),
+        ],
+      }),
+    );
+    expect(defaults.get("checking")).toBe("liquid");
+    expect(defaults.get("savings")).toBe("house");
+  });
+
+  it("a stored defaultFund applies even when no fund holds the balance", () => {
+    const defaults = getDefaultFundByAccount(
+      build({
+        accounts: [account("cash", AccountType.BANK_ACCOUNT, 50, "house")],
+        fundAllocations: [],
+      }),
+    );
+    expect(defaults.get("cash")).toBe("house");
   });
 });
 

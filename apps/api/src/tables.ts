@@ -472,6 +472,11 @@ export const accounts = pgTable("accounts", {
   startingCashBalance: real("starting_cash_balance").notNull().default(0),
   default: boolean("default").notNull().default(false),
   movements: boolean("movements").notNull().default(false),
+  // The fund new transactions on this account classify into; null falls
+  // back to the fund holding the largest share of the account's balance.
+  defaultFund: text("default_fund").references((): AnyPgColumn => funds.id, {
+    onDelete: "set null",
+  }),
 });
 
 export const accountsSharing = pgTable("accounts_sharing", {

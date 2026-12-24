@@ -2,13 +2,26 @@ import { AccountType } from "@maille/core/accounts";
 import { builder } from "../builder";
 import { AccountSchema, DeleteAccountResponseSchema } from "./schemas";
 import { db } from "@/database";
-import { accounts, accountsSharing, user as userTable, contacts } from "@/tables";
+import { accounts, accountsSharing, user as userTable, contacts, funds } from "@/tables";
 import { idPattern } from "@/api/idPrefix";
 import { addEvent } from "../events";
 import { z } from "zod";
 import { and, eq, like } from "drizzle-orm";
 import { GraphQLError } from "graphql";
 import { randomUUID } from "crypto";
+
+const assertFundBelongsToUser = async (fundId: string, userId: string) => {
+  const fund = (
+    await db
+      .select()
+      .from(funds)
+      .where(and(like(funds.id, idPattern(fundId)), eq(funds.user, userId)))
+  )[0];
+  if (!fund) {
+    throw new GraphQLError("Fund not found");
+  }
+  return fund.id;
+};
 
 export const registerAccountsMutations = () => {
   builder.mutationField("createAccount", (t) =>
@@ -32,10 +45,18 @@ export const registerAccountsMutations = () => {
           type: "Boolean",
           required: false,
         }),
+        defaultFund: t.arg({
+          type: "String",
+          required: false,
+        }),
       },
       resolve: async (root, args, ctx) => {
         const AccountTypeEnum = z.enum(AccountType);
         const accountType = AccountTypeEnum.parse(args.type);
+
+        const defaultFund = args.defaultFund
+          ? await assertFundBelongsToUser(args.defaultFund, ctx.user.id)
+          : null;
 
         const account = (
           await db
@@ -50,6 +71,7 @@ export const registerAccountsMutations = () => {
               movements: args.movements || false,
               type: accountType,
               user: ctx.user.id,
+              defaultFund,
             })
             .returning()
         )[0];
@@ -95,6 +117,10 @@ export const registerAccountsMutations = () => {
           type: "Boolean",
           required: false,
         }),
+        defaultFund: t.arg({
+          type: "String",
+          required: false,
+        }),
       },
       resolve: async (root, args, ctx) => {
         const account = (
@@ -119,6 +145,13 @@ export const registerAccountsMutations = () => {
         }
         if (args.movements !== undefined) {
           accountUpdates.movements = args.movements ?? undefined;
+        }
+        if (args.defaultFund !== undefined) {
+          // Null clears the pinned fund: the account falls back to the
+          // automatic default, the fund holding the largest share of it.
+          accountUpdates.defaultFund = args.defaultFund
+            ? await assertFundBelongsToUser(args.defaultFund, ctx.user.id)
+            : null;
         }
 
         const updatedAccounts = await db

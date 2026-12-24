@@ -5,15 +5,21 @@ import type { FundMove } from "./types";
 import { computePositions, type PositionsInput } from "./positions";
 
 /**
- * Every account's default fund: the fund holding the largest share of the
- * account's balance, Untracked excluded. Accounts no fund claims map to
- * null — their money is all Untracked, so new transactions on them stay
- * unclassified. One positions replay answers for all accounts at once.
+ * Every account's default fund: the account's stored defaultFund when one is
+ * set, otherwise the fund holding the largest share of the account's
+ * balance, Untracked excluded. Accounts no fund claims map to null — their
+ * money is all Untracked, so new transactions on them stay unclassified.
+ * One positions replay answers for all accounts at once.
  */
 export function getDefaultFundByAccount(input: PositionsInput): Map<string, string | null> {
   const positions = computePositions(input);
   const defaults = new Map<string, string | null>();
+  // An explicit choice on the account wins over the automatic attribution.
+  for (const account of input.accounts) {
+    if (account.defaultFund) defaults.set(account.id, account.defaultFund);
+  }
   for (const [accountId, composition] of positions) {
+    if (defaults.has(accountId)) continue;
     let defaultFund: string | null = null;
     let largestShare = 0;
     for (const [fundId, amount] of composition) {

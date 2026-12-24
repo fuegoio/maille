@@ -1,0 +1,2 @@
+ALTER TABLE "accounts" ADD COLUMN "default_fund" text;--> statement-breakpoint
+ALTER TABLE "accounts" ADD CONSTRAINT "accounts_default_fund_funds_id_fk" FOREIGN KEY ("default_fund") REFERENCES "public"."funds"("id") ON DELETE set null ON UPDATE no action;

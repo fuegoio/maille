@@ -14,6 +14,7 @@ import {
   significantAccountAllocationRows,
   type AccountAllocationRow,
 } from "@/components/funds/account-allocations-editor";
+import { FundSelect } from "@/components/funds/fund-select";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,6 +37,7 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAutomaticAccountDefaultFunds } from "@/hooks/use-account-default-funds";
 import {
   deleteAccountMutation,
   updateAccountMutation,
@@ -62,6 +64,7 @@ const accountSettingsSchema = z.object({
   startingBalance: z.number().nullable().optional(),
   startingCashBalance: z.number().nullable().optional(),
   movements: z.boolean(),
+  defaultFund: z.string().nullable().optional(),
 });
 
 type AccountSettingsFormValues = z.infer<typeof accountSettingsSchema>;
@@ -76,6 +79,12 @@ export function AccountSettingsDialog({
   const mutate = useSync((state) => state.mutate);
   const user = useAuth((state) => state.user);
   const navigate = useNavigate();
+  const funds = useFunds((state) => state.funds);
+  const automaticDefaultFundId =
+    useAutomaticAccountDefaultFunds().get(account.id) ?? null;
+  const automaticDefaultFund = funds.find(
+    (fund) => fund.id === automaticDefaultFundId,
+  );
 
   // Funds cannot hold P&L money, so the opening allocation editor only
   // shows on balance accounts.
@@ -118,6 +127,7 @@ export function AccountSettingsDialog({
       startingBalance: account.startingBalance ?? null,
       startingCashBalance: account.startingCashBalance ?? null,
       movements: account.movements,
+      defaultFund: account.defaultFund ?? null,
     },
   });
 
@@ -302,6 +312,33 @@ export function AccountSettingsDialog({
                 onChange={setAllocationRows}
                 onErrorChange={setAllocationError}
               />
+            )}
+
+            {isBalanceAccount && (
+              <Field>
+                <FieldLabel>Default fund</FieldLabel>
+                <FieldContent>
+                  <Controller
+                    name="defaultFund"
+                    control={control}
+                    render={({ field }) => (
+                      <FundSelect
+                        value={field.value ?? null}
+                        onValueChange={field.onChange}
+                        allowEmpty
+                        emptyLabel="Automatic"
+                      />
+                    )}
+                  />
+                  <FieldDescription>
+                    New transactions on this account classify into this fund.
+                    Automatic{" "}
+                    {automaticDefaultFund
+                      ? `classifies into ${automaticDefaultFund.name}, the fund holding the largest share of the balance.`
+                      : "leaves new money untracked: no fund holds any of this account's balance."}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
             )}
 
             <FieldSeparator />

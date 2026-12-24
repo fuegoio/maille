@@ -164,15 +164,20 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
           .describe("Whether the account has bank movements (true for bank accounts)."),
         startingBalance: z.number().optional(),
         startingCashBalance: z.number().optional(),
+        defaultFund: Id.optional().describe(
+          "Fund new transactions on this account classify into. Omit to leave it automatic: " +
+            "the fund holding the largest share of the account's balance.",
+        ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async (args) => {
       const { createAccount } = await gql<{ createAccount: unknown }>(
         `mutation CreateAccount($id: String!, $name: String!, $type: String!, $movements: Boolean,
-          $startingBalance: Float, $startingCashBalance: Float) {
+          $startingBalance: Float, $startingCashBalance: Float, $defaultFund: String) {
           createAccount(id: $id, name: $name, type: $type, movements: $movements,
-            startingBalance: $startingBalance, startingCashBalance: $startingCashBalance) { ${ACCOUNT} }
+            startingBalance: $startingBalance, startingCashBalance: $startingCashBalance,
+            defaultFund: $defaultFund) { ${ACCOUNT} }
         }`,
         { ...args, id: args.id ?? crypto.randomUUID() },
       );
@@ -184,22 +189,30 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     "update_account",
     {
       title: "Update an account",
-      description: "Updates an account's name, movements flag or starting balances.",
+      description: "Updates an account's name, movements flag, starting balances or default fund.",
       inputSchema: z.object({
         id: Id,
         name: z.string().min(1).optional(),
         movements: z.boolean().optional(),
         startingBalance: z.number().optional(),
         startingCashBalance: z.number().optional(),
+        defaultFund: Id.nullable()
+          .optional()
+          .describe(
+            "Fund new transactions on this account classify into. Pass null to clear a pinned " +
+              "fund and fall back to the automatic default (the fund holding the largest share " +
+              "of the account's balance). Omit to leave it unchanged.",
+          ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async (args) => {
       const { updateAccount } = await gql<{ updateAccount: unknown }>(
         `mutation UpdateAccount($id: String!, $name: String, $movements: Boolean,
-          $startingBalance: Float, $startingCashBalance: Float) {
+          $startingBalance: Float, $startingCashBalance: Float, $defaultFund: String) {
           updateAccount(id: $id, name: $name, movements: $movements,
-            startingBalance: $startingBalance, startingCashBalance: $startingCashBalance) { ${ACCOUNT} }
+            startingBalance: $startingBalance, startingCashBalance: $startingCashBalance,
+            defaultFund: $defaultFund) { ${ACCOUNT} }
         }`,
         args,
       );

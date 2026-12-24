@@ -68,25 +68,25 @@ ones:
 
 ## Tools
 
-| Tool                                                                                   | Scope          | Description                                                                                     |
-| -------------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `get_ledger_overview`                                                                  | `maille:read`  | Accounts, categories, projects, funds, views, contacts, counterparties — resolve IDs here first |
-| `list_movements`                                                                       | `maille:read`  | Movements, filtered by status, account, text, dates                                             |
-| `list_activities`                                                                      | `maille:read`  | Activities, filtered by status, category, project, text                                         |
-| `list_assets_and_investments`                                                          | `maille:read`  | Assets, valuations, depreciations, investments, prices                                          |
-| `list_views`                                                                           | `maille:read`  | Saved views                                                                                     |
-| `create_movement` / `update_movement` / `delete_movement`                              | `maille:write` | Bank movements; `create_movement` optionally reconciles with an activity                        |
-| `create_activity` / `update_activity` / `delete_activity`                              | `maille:write` | Activities; `create_activity` optionally assigns funds and reconciles a movement                |
-| `add_transaction` / `update_transaction` / `delete_transaction`                        | `maille:write` | Transaction legs of an activity, optionally with fund legs                                      |
-| `reconcile_movement` / `update_movement_activity` / `unreconcile_movement`             | `maille:write` | Movement-activity links                                                                         |
-| `create_account` / `update_account` / `delete_account`                                 | `maille:write` | Accounts                                                                                        |
-| `create_activity_category` / `update_...` / `delete_...` (and subcategories)           | `maille:write` | Activity categories and subcategories                                                           |
-| `create_project` / `update_project` / `delete_project`                                 | `maille:write` | Projects                                                                                        |
-| `create_fund` / `update_fund` / `delete_fund` / `set_fund_allocations`                 | `maille:write` | Funds and their account allocations                                                             |
-| `create_asset` / `update_asset` / `delete_asset` (+ valuations, depreciations)         | `maille:write` | Assets                                                                                          |
-| `create_investment` / `update_investment` / `delete_investment` (+ prices)             | `maille:write` | Investments and price history                                                                   |
-| `create_view` / `update_view` / `delete_view`                                          | `maille:write` | Saved views                                                                                     |
-| `create_contact` / `delete_contact`, counterparties, `share_account`, `share_activity` | `maille:write` | Contacts, counterparties, sharing                                                               |
+| Tool                                                                                   | Scope          | Description                                                                                            |
+| -------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| `get_ledger_overview`                                                                  | `maille:read`  | Accounts, categories, projects, funds, views, contacts, counterparties — resolve IDs here first        |
+| `list_movements`                                                                       | `maille:read`  | Movements, filtered by status, account, text, dates                                                    |
+| `list_activities`                                                                      | `maille:read`  | Activities, filtered by status, category, project, text                                                |
+| `list_assets_and_investments`                                                          | `maille:read`  | Assets, valuations, depreciations, investments, prices                                                 |
+| `list_views`                                                                           | `maille:read`  | Saved views                                                                                            |
+| `create_movement` / `update_movement` / `delete_movement`                              | `maille:write` | Bank movements; `create_movement` optionally reconciles with an activity                               |
+| `create_activity` / `update_activity` / `delete_activity`                              | `maille:write` | Activities; `create_activity` optionally assigns funds and reconciles a movement                       |
+| `add_transaction` / `update_transaction` / `delete_transaction`                        | `maille:write` | Transaction legs of an activity, optionally with fund legs                                             |
+| `reconcile_movement` / `update_movement_activity` / `unreconcile_movement`             | `maille:write` | Movement-activity links                                                                                |
+| `create_account` / `update_account` / `delete_account`                                 | `maille:write` | Accounts; `defaultFund` pins the fund new transactions classify into (`null` clears back to automatic) |
+| `create_activity_category` / `update_...` / `delete_...` (and subcategories)           | `maille:write` | Activity categories and subcategories                                                                  |
+| `create_project` / `update_project` / `delete_project`                                 | `maille:write` | Projects                                                                                               |
+| `create_fund` / `update_fund` / `delete_fund` / `set_fund_allocations`                 | `maille:write` | Funds and their account allocations                                                                    |
+| `create_asset` / `update_asset` / `delete_asset` (+ valuations, depreciations)         | `maille:write` | Assets                                                                                                 |
+| `create_investment` / `update_investment` / `delete_investment` (+ prices)             | `maille:write` | Investments and price history                                                                          |
+| `create_view` / `update_view` / `delete_view`                                          | `maille:write` | Saved views                                                                                            |
+| `create_contact` / `delete_contact`, counterparties, `share_account`, `share_activity` | `maille:write` | Contacts, counterparties, sharing                                                                      |
 
 Changes made through MCP go through the same API as the web UI: they appear in
 the activity history and sync to open browsers.

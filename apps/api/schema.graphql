@@ -1,5 +1,6 @@
 type Account {
   default: Boolean!
+  defaultFund: String
   id: String!
   movements: Boolean!
   name: String!
@@ -267,7 +268,7 @@ type Mutation {
   addInvestmentPrice(date: Date!, id: String!, investment: String!, price: Float!): InvestmentPrice!
   addTransaction(activityId: String!, amount: Float!, fromAccount: String!, fromAsset: String, fromCounterparty: String, fromInvestment: String, fromQuantity: Float, fundMoves: [FundMoveInput!], id: String!, toAccount: String!, toAsset: String, toCounterparty: String, toInvestment: String, toQuantity: Float): Transaction!
   applyTransactionTemplate(activityId: String!, amount: Float, templateId: String!): [Transaction!]!
-  createAccount(id: String!, movements: Boolean, name: String!, startingBalance: Float, startingCashBalance: Float, type: String!): Account!
+  createAccount(defaultFund: String, id: String!, movements: Boolean, name: String!, startingBalance: Float, startingCashBalance: Float, type: String!): Account!
   createActivity(amount: Float, category: String, date: Date!, description: String, id: String!, movement: ActivityMovementInput, name: String!, project: String, subcategory: String, templateId: String, transactions: [TransactionInput!]): Activity!
   createActivityCategory(color: String, emoji: String, id: String!, name: String!): ActivityCategory!
   createActivitySubCategory(category: String!, emoji: String, id: String!, name: String!): ActivitySubCategory!
@@ -303,7 +304,7 @@ type Mutation {
   setFundAllocations(allocations: [FundAllocationInput!]!, fund: String!): [FundAllocation!]!
   shareAccount(id: String!, userId: String!): Account!
   shareActivity(id: String!, userId: String!): [ActivitySharing!]!
-  updateAccount(id: String!, movements: Boolean, name: String, startingBalance: Float, startingCashBalance: Float): Account!
+  updateAccount(defaultFund: String, id: String!, movements: Boolean, name: String, startingBalance: Float, startingCashBalance: Float): Account!
   updateActivity(category: String, date: Date, description: String, id: String!, name: String, project: String, subcategory: String): Activity!
   updateActivityCategory(color: String, emoji: String, id: String!, name: String!): ActivityCategory!
   updateActivitySubCategory(emoji: String, id: String!, name: String!): ActivitySubCategory!
