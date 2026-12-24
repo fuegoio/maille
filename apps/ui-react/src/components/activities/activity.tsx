@@ -28,6 +28,7 @@ import {
   DebouncedInput,
   DebouncedTextarea,
 } from "@/components/shared/debounced-text-field";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -536,7 +537,7 @@ export function ActivityPage({
                         );
                         return category ? (
                           <Badge variant="outline" className="h-6">
-                            {category.emoji && <span>{category.emoji}</span>}
+                            <EntityIcon value={category.emoji} />
                             {category.name}
                           </Badge>
                         ) : null;
@@ -548,9 +549,7 @@ export function ActivityPage({
                         );
                         return subcategory ? (
                           <Badge variant="outline" className="h-6">
-                            {subcategory.emoji && (
-                              <span>{subcategory.emoji}</span>
-                            )}
+                            <EntityIcon value={subcategory.emoji} />
                             {subcategory.name}
                           </Badge>
                         ) : null;

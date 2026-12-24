@@ -4,6 +4,7 @@ import * as React from "react";
 
 import type { EntityAction } from "@/components/shared/entity-actions";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { getGraphQLDate } from "@/lib/date";
 import {
   activityCreateHistoryEvent,
@@ -193,7 +194,7 @@ export function useActivitiesEntityActions(
           ...categories.map((category) => ({
             value: `category-${category.id}`,
             label: category.name,
-            icon: category.emoji ? <span>{category.emoji}</span> : null,
+            icon: category.emoji ? <EntityIcon value={category.emoji} /> : null,
             action: () => {
               updateActivities({ category: category.id, subcategory: null });
               clearAndComplete();
@@ -220,7 +221,9 @@ export function useActivitiesEntityActions(
           ...filteredSubcategories.map((subcategory) => ({
             value: `subcategory-${subcategory.id}`,
             label: subcategory.name,
-            icon: subcategory.emoji ? <span>{subcategory.emoji}</span> : null,
+            icon: subcategory.emoji ? (
+              <EntityIcon value={subcategory.emoji} />
+            ) : null,
             action: () => {
               updateActivities({ subcategory: subcategory.id });
               clearAndComplete();
@@ -247,7 +250,7 @@ export function useActivitiesEntityActions(
           ...projects.map((project) => ({
             value: `project-${project.id}`,
             label: project.name,
-            icon: project.emoji ? <span>{project.emoji}</span> : null,
+            icon: project.emoji ? <EntityIcon value={project.emoji} /> : null,
             action: () => {
               updateActivities({ project: project.id });
               clearAndComplete();

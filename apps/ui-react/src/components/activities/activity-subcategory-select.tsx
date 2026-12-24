@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import * as React from "react";
 
 import { CreateSubcategoryDialog } from "@/components/categories/create-subcategory-dialog";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   Select,
   SelectContent,
@@ -145,7 +146,7 @@ export function ActivitySubcategorySelect({
                   isHighlighted && "bg-accent text-accent-foreground",
                 )}
               >
-                {sc.emoji && <span className="mr-1">{sc.emoji}</span>}
+                <EntityIcon value={sc.emoji} className="mr-1" />
                 <span>{sc.name}</span>
               </SelectItem>
             );

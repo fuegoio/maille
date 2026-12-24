@@ -21,6 +21,7 @@ import {
 } from "@/components/navigation/breadcrumbs";
 import { SearchBar } from "@/components/search-bar";
 import { DeletedRedirect } from "@/components/shared/deleted-redirect";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { PageBar } from "@/components/shared/page-bars";
 import { Button } from "@/components/ui/button";
 import {
@@ -111,9 +112,7 @@ function SubcategoryPage({
         key: `subcategory:${subcategory.id}`,
         label: (
           <>
-            {subcategory.emoji && (
-              <span className="mr-2">{subcategory.emoji}</span>
-            )}
+            <EntityIcon value={subcategory.emoji} className="mr-2" />
             {subcategory.name}
           </>
         ),

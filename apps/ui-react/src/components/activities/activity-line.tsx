@@ -11,6 +11,7 @@ import * as React from "react";
 
 import { AccountLabel } from "@/components/accounts/account-label";
 import { ContextLink } from "@/components/navigation/breadcrumbs";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { LedgerDate } from "@/components/shared/ledger-date";
 import { ledgerRowClassName } from "@/components/shared/ledger-table";
 import { rowOutlineClasses } from "@/components/shared/row-outline";
@@ -93,7 +94,7 @@ export function ActivityLine({
 
     return (
       <>
-        {category.emoji && <span className="sm:mr-0.5">{category.emoji}</span>}
+        <EntityIcon value={category.emoji} className="sm:mr-0.5" />
         <span className="hidden sm:inline">{category.name}</span>
       </>
     );
@@ -107,9 +108,7 @@ export function ActivityLine({
     if (!subcategory) return null;
     return (
       <>
-        {subcategory.emoji && (
-          <span className="sm:mr-0.5">{subcategory.emoji}</span>
-        )}
+        <EntityIcon value={subcategory.emoji} className="sm:mr-0.5" />
         <span className="hidden sm:inline">{subcategory.name}</span>
       </>
     );
@@ -227,7 +226,9 @@ export function ActivityLine({
                   }}
                 >
                   <Link to={`/projects/$id`} params={{ id: activity.project }}>
-                    <span>{getProjectById(activity.project)!.emoji}</span>
+                    <EntityIcon
+                      value={getProjectById(activity.project)!.emoji}
+                    />
                     <span className="hidden truncate sm:inline">
                       {getProjectById(activity.project)!.name}
                     </span>

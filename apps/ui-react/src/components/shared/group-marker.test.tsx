@@ -18,10 +18,16 @@ const render = (marker: GroupMarkerData) =>
   renderToStaticMarkup(<GroupMarker marker={marker} />);
 
 describe("group identity marks", () => {
-  it("renders user emoji as text, without changing the accessible group name", () => {
+  it("renders entity marks as monochrome icons, without changing the accessible group name", () => {
     const html = render({ kind: "emoji", value: "\u{1F6D2}" });
-    expect(html).toContain("\u{1F6D2}");
+    expect(html).toContain("lucide-shopping-cart");
+    expect(html).toContain("text-muted-foreground");
     expect(html).toContain('aria-hidden="true"');
+    // Icon keys pass through, unmapped values fall back to the tag mark.
+    expect(render({ kind: "emoji", value: "briefcase" })).toContain(
+      "lucide-briefcase",
+    );
+    expect(render({ kind: "emoji", value: "🦄" })).toContain("lucide-tag");
   });
 
   it("reuses account colors and fund swatches", () => {

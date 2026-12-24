@@ -2,6 +2,7 @@ import { ActivityType } from "@maille/core/activities";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { ledgerRowClassName } from "@/components/shared/ledger-table";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +47,7 @@ export function ProjectsTable() {
           )}
         >
           <div className="flex items-center gap-2">
-            {project.emoji && <span className="text-xl">{project.emoji}</span>}
+            <EntityIcon value={project.emoji} className="size-5" />
             <div className="text-sm font-medium whitespace-nowrap">
               {project.name}
             </div>

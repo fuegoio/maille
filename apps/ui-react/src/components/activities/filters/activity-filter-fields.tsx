@@ -12,6 +12,7 @@ import {
 
 import type { FilterFieldDefinition } from "@/components/shared/filter-field-editor";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_TYPES_COLOR, useAccounts } from "@/stores/accounts";
 import {
@@ -98,9 +99,7 @@ export function useActivityFilterFields(): FilterFieldDefinition<ActivityFilter>
                 value: category.id,
                 label: category.name,
                 marker: category.emoji ? (
-                  <span aria-hidden className="text-[13px] leading-none">
-                    {category.emoji}
-                  </span>
+                  <EntityIcon value={category.emoji} />
                 ) : undefined,
               })),
             },

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   ledgerAmountClassName,
   ledgerHeaderClassName,
@@ -71,9 +72,7 @@ export function SubcategoriesTable({ categoryId }: { categoryId: string }) {
           )}
         >
           <div className="flex items-center gap-2">
-            {subcategory.emoji && (
-              <span className="text-sm">{subcategory.emoji}</span>
-            )}
+            <EntityIcon value={subcategory.emoji} />
             <div className="text-sm font-medium whitespace-nowrap">
               {subcategory.name}
             </div>

@@ -22,6 +22,7 @@ import {
   usePageBreadcrumbs,
 } from "@/components/navigation/breadcrumbs";
 import { DebouncedInput } from "@/components/shared/debounced-text-field";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
@@ -494,11 +495,10 @@ export function MovementPage({ movementId }: MovementPageProps) {
                                 params={{ id: category.id }}
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                {category.emoji && (
-                                  <span className="sm:mr-0.5">
-                                    {category.emoji}
-                                  </span>
-                                )}
+                                <EntityIcon
+                                  value={category.emoji}
+                                  className="sm:mr-0.5"
+                                />
                                 <span className="hidden sm:inline">
                                   {category.name}
                                 </span>
@@ -522,11 +522,10 @@ export function MovementPage({ movementId }: MovementPageProps) {
                                   }}
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  {subcategory.emoji && (
-                                    <span className="sm:mr-0.5">
-                                      {subcategory.emoji}
-                                    </span>
-                                  )}
+                                  <EntityIcon
+                                    value={subcategory.emoji}
+                                    className="sm:mr-0.5"
+                                  />
                                   <span className="hidden sm:inline">
                                     {subcategory.name}
                                   </span>
@@ -548,7 +547,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
                                   params={{ id: project.id }}
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <span>{project.emoji}</span>
+                                  <EntityIcon value={project.emoji} />
                                   <span className="hidden truncate sm:inline">
                                     {project.name}
                                   </span>

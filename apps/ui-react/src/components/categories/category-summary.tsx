@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { CreateSubcategoryDialog } from "@/components/categories/create-subcategory-dialog";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { Button } from "@/components/ui/button";
 import {
   ChartContainer,
@@ -243,7 +244,7 @@ export function CategorySummary({ category }: CategorySummaryProps) {
             className="group flex h-9 items-center rounded px-3 transition-colors hover:bg-muted/50"
           >
             <div className="flex items-center gap-2 text-sm font-medium">
-              {sc.emoji && <span>{sc.emoji}</span>}
+              <EntityIcon value={sc.emoji} />
               <span>{sc.name}</span>
             </div>
             <div className="flex-1" />

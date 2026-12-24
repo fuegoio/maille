@@ -1,3 +1,4 @@
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { useActivities } from "@/stores/activities";
 
 export function CategoryLabel({ categoryId }: { categoryId: string }) {
@@ -15,7 +16,7 @@ export function CategoryLabel({ categoryId }: { categoryId: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      {category.emoji && <span className="text-sm">{category.emoji}</span>}
+      <EntityIcon value={category.emoji} />
       <div className="text-sm font-medium">{category.name}</div>
     </div>
   );

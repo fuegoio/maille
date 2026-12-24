@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { FolderTree } from "lucide-react";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   ledgerAmountClassName,
   ledgerRowClassName,
@@ -115,9 +116,7 @@ export function CategoriesTable() {
               )}
             >
               <div className="flex items-center gap-2">
-                {category.emoji && (
-                  <span className="mr-2 text-sm">{category.emoji}</span>
-                )}
+                <EntityIcon value={category.emoji} className="mr-2" />
                 <div className="text-sm font-medium whitespace-nowrap">
                   {category.name}
                 </div>
@@ -162,9 +161,7 @@ export function CategoriesTable() {
                       )}
                     >
                       <div className="flex items-center gap-2">
-                        {subcategory.emoji && (
-                          <span className="text-sm">{subcategory.emoji}</span>
-                        )}
+                        <EntityIcon value={subcategory.emoji} />
                         <div className="text-sm font-medium whitespace-nowrap">
                           {subcategory.name}
                         </div>

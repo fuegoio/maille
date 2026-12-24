@@ -19,6 +19,7 @@ import {
 import { ProjectSettingsDialog } from "@/components/projects/project-settings-dialog";
 import { ProjectSummary } from "@/components/projects/project-summary";
 import { DeletedRedirect } from "@/components/shared/deleted-redirect";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { ViewActions } from "@/components/shared/view-actions";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
@@ -95,7 +96,7 @@ function ProjectPage({ project }: { project: Project }) {
         key: `project:${projectId}`,
         label: (
           <>
-            {project.emoji && <span className="mr-1">{project.emoji}</span>}
+            <EntityIcon value={project.emoji} className="mr-1" />
             <span>{project.name}</span>
           </>
         ),
