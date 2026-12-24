@@ -165,7 +165,7 @@ The palette is a near-monochrome, green-tinted neutral ramp with one saturated v
 - **Destructive** (light `oklch(0.577 0.245 27.3)`; dark `oklch(0.704 0.191 22.2)`): delete, over-drawn funds, negative remaining balances. Negative amounts also use it in tables.
 - **Chart ramp** (chart-1 through chart-5): green monochrome ramp from `oklch(0.78 0.08 150)` to `oklch(0.3 0.065 150)`, for data visualization only.
 - **Activity type colors** (used sparingly in charts and marks): semantic `activity-revenue`, `activity-expense`, `activity-investment`, and `activity-neutral` tokens adapt to both themes. Reconciliation warnings use the separate `warning` token. Account types carry their own `account-*` hues.
-- **The Quiet-Hue Rule.** Type hues other than revenue/expense (investment, asset, bank, liabilities, assets) carry roughly half chroma, so marks read as quiet tints; every light-theme mark still clears 3:1 non-text contrast. Full saturation is reserved for revenue, expense, destructive, warning, and primary actions.
+- **The Quiet-Hue Rule.** Activity type hues other than revenue/expense (investment, neutral) carry roughly half chroma, so marks read as quiet tints. Account type marks carry more presence — bank and assets at 0.13 chroma, liabilities at 0.11, cash a quiet sage at 0.035 — because they are wayfinding dots on list screens, not decoration; every mark still clears 3:1 non-text contrast on every surface it sits on. Full saturation is reserved for revenue, expense, destructive, warning, and primary actions.
 
 ### Named Rules
 
