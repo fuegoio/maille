@@ -121,6 +121,7 @@ interface ActivitiesState {
     update: {
       name?: string;
       emoji?: string | null;
+      color?: string | null;
     },
   ) => void;
   deleteActivityCategory: (categoryId: string) => void;
@@ -521,6 +522,7 @@ export const useActivities = create<ActivitiesState>()(
         update: {
           name?: string;
           emoji?: string | null;
+          color?: string | null;
         },
       ) => {
         set((state) => ({
@@ -531,6 +533,8 @@ export const useActivities = create<ActivitiesState>()(
                 name: update.name !== undefined ? update.name : category.name,
                 emoji:
                   update.emoji !== undefined ? update.emoji : category.emoji,
+                color:
+                  update.color !== undefined ? update.color : category.color,
               };
             }
             return category;

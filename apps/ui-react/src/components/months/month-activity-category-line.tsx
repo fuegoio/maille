@@ -142,7 +142,7 @@ export function MonthActivityCategoryLine({
               categorySubcategories.length > 0 ? "group-hover:hidden" : "",
             )}
           >
-            <EntityIcon value={category.emoji} />
+            <EntityIcon value={category.emoji} color={category.color} />
           </span>
           {category.name}
         </div>

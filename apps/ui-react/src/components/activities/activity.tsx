@@ -537,7 +537,10 @@ export function ActivityPage({
                         );
                         return category ? (
                           <Badge variant="outline" className="h-6">
-                            <EntityIcon value={category.emoji} />
+                            <EntityIcon
+                              value={category.emoji}
+                              color={category.color}
+                            />
                             {category.name}
                           </Badge>
                         ) : null;

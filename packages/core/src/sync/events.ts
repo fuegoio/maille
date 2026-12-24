@@ -204,6 +204,7 @@ export interface CreateActivityCategoryEvent extends BaseSyncEvent {
     id: string;
     name: string;
     emoji: string | null;
+    color: string | null;
   };
 }
 
@@ -213,6 +214,7 @@ export interface UpdateActivityCategoryEvent extends BaseSyncEvent {
     id: string;
     name: string;
     emoji?: string | null;
+    color?: string | null;
   };
 }
 

@@ -715,6 +715,7 @@ export const registerActivitiesMutations = () => {
         }),
         name: t.arg.string(),
         emoji: t.arg.string({ required: false }),
+        color: t.arg.string({ required: false }),
       },
       resolve: async (root, args, ctx) => {
         const category = {
@@ -722,6 +723,7 @@ export const registerActivitiesMutations = () => {
           user: ctx.user.id,
           name: args.name,
           emoji: args.emoji ?? null,
+          color: args.color ?? null,
         };
         await db.insert(activityCategories).values(category);
 
@@ -748,6 +750,7 @@ export const registerActivitiesMutations = () => {
         }),
         name: t.arg.string(),
         emoji: t.arg.string({ required: false }),
+        color: t.arg.string({ required: false }),
       },
       resolve: async (root, args, ctx) => {
         const category = (
@@ -774,6 +777,9 @@ export const registerActivitiesMutations = () => {
         if (args.emoji !== undefined) {
           updates.emoji = args.emoji;
         }
+        if (args.color !== undefined) {
+          updates.color = args.color;
+        }
 
         const updatedCategories = await db
           .update(activityCategories)
@@ -792,6 +798,7 @@ export const registerActivitiesMutations = () => {
             id: category.id,
             name: args.name,
             ...(args.emoji !== undefined && { emoji: args.emoji }),
+            ...(args.color !== undefined && { color: args.color }),
           },
           createdAt: new Date(),
           clientId: ctx.session.id,

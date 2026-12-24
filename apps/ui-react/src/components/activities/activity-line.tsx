@@ -90,7 +90,11 @@ export function ActivityLine({
 
     return (
       <>
-        <EntityIcon value={category.emoji} className="sm:mr-0.5" />
+        <EntityIcon
+          value={category.emoji}
+          color={category.color}
+          className="sm:mr-0.5"
+        />
         <span className="hidden sm:inline">{category.name}</span>
       </>
     );

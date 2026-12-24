@@ -20,6 +20,7 @@ interface ActivityCategorySelectProps {
     id: string;
     name: string;
     emoji: string | null;
+    color: string | null;
   }>;
   disabled?: boolean;
   placeholder?: string;
@@ -140,7 +141,11 @@ export function ActivityCategorySelect({
                 isHighlighted && "bg-accent text-accent-foreground",
               )}
             >
-              <EntityIcon value={cat.emoji} className="mr-1" />
+              <EntityIcon
+                value={cat.emoji}
+                color={cat.color}
+                className="mr-1"
+              />
               <span>{cat.name}</span>
             </SelectItem>
           );

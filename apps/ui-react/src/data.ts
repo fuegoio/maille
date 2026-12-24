@@ -122,6 +122,7 @@ const userDataQuery = graphql(/* GraphQL */ `
       id
       name
       emoji
+      color
     }
 
     activitySubcategories {

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 
-import { CircleDashed, Search } from "lucide-react";
+import { CATEGORY_COLOR_NAMES, CATEGORY_COLORS } from "@maille/core/activities";
+import { Check, CircleDashed, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { EntityIcon } from "@/components/shared/entity-icon";
@@ -16,6 +17,7 @@ import {
   entityIconLabel,
   type EntityIconKey,
 } from "@/lib/entity-icons";
+import { swatchCheckColor } from "@/lib/fund-colors";
 import { cn } from "@/lib/utils";
 
 interface IconPickerProps {
@@ -23,6 +25,11 @@ interface IconPickerProps {
   onChange: (icon: string | null) => void;
   placeholder?: string;
   className?: string;
+  /** Category icon tint; when onColorChange is set, a bordered row of
+   *  color circles sits above the icon grid. Null keeps the mark
+   *  monochrome. */
+  color?: string | null;
+  onColorChange?: (color: string | null) => void;
 }
 
 type IconEntry = {
@@ -54,6 +61,8 @@ export function IconPicker({
   onChange,
   placeholder,
   className,
+  color,
+  onColorChange,
 }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -134,16 +143,48 @@ export function IconPicker({
           title={value ? entityIconLabel(value) : placeholder}
         >
           {value ? (
-            <EntityIcon value={value} className="size-4" />
+            <EntityIcon value={value} className="size-4" color={color} />
           ) : (
             <CircleDashed
               className="size-4 text-muted-foreground/60"
               strokeWidth={1.75}
+              style={color ? { color } : undefined}
             />
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-2">
+        {onColorChange && (
+          <div className="mb-2 flex items-center justify-between rounded-md border p-2">
+            {CATEGORY_COLORS.map((swatch) => {
+              const selected = color === swatch;
+              return (
+                <button
+                  key={swatch}
+                  type="button"
+                  title={CATEGORY_COLOR_NAMES[swatch]}
+                  aria-label={`${CATEGORY_COLOR_NAMES[swatch]}${selected ? ", selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() => onColorChange(selected ? null : swatch)}
+                  className={cn(
+                    "flex size-6 items-center justify-center rounded-full transition-transform hover:scale-110",
+                    selected &&
+                      "ring-2 ring-foreground/30 ring-offset-1 ring-offset-popover",
+                  )}
+                  style={{ backgroundColor: swatch }}
+                >
+                  {selected && (
+                    <Check
+                      className="size-3.5"
+                      strokeWidth={2.5}
+                      style={{ color: swatchCheckColor(swatch) }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="relative mb-2">
           <Search className="absolute top-2 left-2 size-4 text-muted-foreground" />
           <Input

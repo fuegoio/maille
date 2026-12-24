@@ -18,6 +18,7 @@ interface CategoryRow {
   id: string | null;
   name: string;
   emoji: string | null;
+  color: string | null;
   /** The category's balance in the range: revenue minus expense. */
   amount: number;
 }
@@ -60,6 +61,7 @@ export function CategoryBreakdown({ range }: { range: HomeDateRange }) {
           amount,
           name: category?.name ?? "Uncategorized",
           emoji: category?.emoji ?? null,
+          color: category?.color ?? null,
         } satisfies CategoryRow;
       })
       .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
@@ -91,7 +93,7 @@ export function CategoryBreakdown({ range }: { range: HomeDateRange }) {
           {rows.map((row) => {
             const body = (
               <>
-                <EntityIcon value={row.emoji} />
+                <EntityIcon value={row.emoji} color={row.color} />
                 <span className="min-w-0 truncate">{row.name}</span>
                 <span className="flex-1" />
                 <span className="font-mono text-sm font-medium tabular-nums">
