@@ -21,16 +21,16 @@ colors:
   chart-5: "#11371b"
   sidebar: "#f1f5f1"
   # Dark theme
-  background-dark: "#0e130e"
+  background-dark: "#101210"
   foreground-dark: "#eff3ef"
-  card-dark: "#131813"
-  primary-dark: "#63b376" # Ledger Green, dark theme
+  card-dark: "#151715"
+  primary-dark: "#63a471" # Ledger Green, dark theme
   secondary-dark: "#202620"
   muted-dark: "#202620"
   muted-foreground-dark: "#b2bab2"
   destructive-dark: "#f3625d"
   border-dark: "#eff3ef24"
-  sidebar-dark: "#090e09"
+  sidebar-dark: "#0b0d0b"
 typography:
   display:
     fontFamily: "Source Serif 4 Variable, Georgia, serif"
@@ -149,15 +149,15 @@ The palette is a near-monochrome, green-tinted neutral ramp with one saturated v
 
 ### Primary
 
-- **Ledger Green** (light `oklch(0.46 0.105 150)` / `#226837`; dark `oklch(0.7 0.12 150)` / `#63b376`): the single action color. Primary buttons, active navigation, focus rings, selection, and balance charts. Used on well under 10% of any screen — its rarity is what makes it legible.
+- **Ledger Green** (light `oklch(0.46 0.105 150)` / `#226837`; dark `oklch(0.66 0.1 150)` / `#63a471`): the single action color. Primary buttons, active navigation, focus rings, selection, and balance charts. Used on well under 10% of any screen — its rarity is what makes it legible. The dark value is deepened from the light one so fills stay quiet against the dark canvas (button text and icon uses both keep ≥6:1 contrast).
 - **Ledger Green Foreground** (light `oklch(0.985 0.004 145)` / `#f8fbf8`; dark `oklch(0.18 0.012 145)` / `#0e130e`): text on Ledger Green fills.
 
 ### Neutral
 
-- **Background** (light `oklch(0.985 0.004 145)`; dark `oklch(0.18 0.012 145)`): subtly green-tinted app canvas.
-- **Card / Popover** (light `oklch(0.995 0.002 145)`; dark `oklch(0.2 0.012 145)`, popover slightly lifted): raised surfaces.
+- **Background** (light `oklch(0.985 0.004 145)`; dark `oklch(0.18 0.005 145)`): subtly green-tinted app canvas. Dark neutrals carry only a whisper of chroma (≤0.008) so the dark theme reads as neutral graphite with green reserved for accents, not a green-washed surface.
+- **Card / Popover** (light `oklch(0.995 0.002 145)`; dark `oklch(0.2 0.005 145)`, popover slightly lifted at `oklch(0.22 0.006 145)`): raised surfaces.
 - **Foreground** (light `oklch(0.18 0.012 145)`; dark `oklch(0.96 0.006 145)`): warm-black body text.
-- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.26 0.014 145)`) with **Muted Foreground** (light `oklch(0.42 0.02 145)`; dark `oklch(0.78 0.015 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA with margin (≈8:1 light, ≈9:1 dark on the canvas) — muted text stays readable at label sizes.
+- **Muted** (light `oklch(0.95 0.008 145)`; dark `oklch(0.26 0.006 145)`) with **Muted Foreground** (light `oklch(0.42 0.02 145)`; dark `oklch(0.78 0.008 145)`): secondary text, table headers, metadata. Both combinations exceed WCAG AA with margin (≈8:1 light, ≈9:1 dark on the canvas) — muted text stays readable at label sizes.
 - **Border** (light `oklch(0.86 0.012 145)`; dark `oklch(0.96 0.006 145 / 14%)`): the 1px ruled line — the most important mark in the system.
 
 ### Semantic
@@ -247,7 +247,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 ### Navigation
 
 - **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. The logo mark renders muted — Ledger Green stays reserved for action and active state. Triggers collapse on mobile.
-- **Summary rail:** a detached surface — margins split it from the main container and inset it from the window edges, and it carries its own `{rounded.xl}` hairline border instead of sharing the content's edge.
+- **Summary rail:** detached from the main container — the panel portals to the document body and fixes to the right edge of the window, outside the inset card, floating on the canvas with its own `{rounded.xl}` hairline border, popover surface and shadow. The main card makes room through `:has()` rules in `index.css` keyed on a hidden marker the panel renders in place. Below the 61rem viewport threshold the panel overlays the content full-width.
 - **Header strip:** `h-8 border-b bg-muted/35 text-xs font-medium text-muted-foreground` column header row above tables — the ledger's ruled header.
 - **Page header:** `h-12 border-b bg-card` with breadcrumb left, actions right (primary action last, Ledger Green).
 

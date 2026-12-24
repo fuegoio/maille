@@ -10,7 +10,7 @@ export function PageBar({
     <header
       data-slot="page-bar"
       className={cn(
-        "flex h-12 min-w-0 shrink-0 items-center gap-2 border-b bg-card px-3 sm:px-4",
+        "flex h-12 min-w-0 shrink-0 items-center gap-2 border-b px-3 sm:px-4",
         className,
       )}
       {...props}
