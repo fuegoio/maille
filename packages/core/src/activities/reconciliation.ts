@@ -20,7 +20,7 @@ type SimpleAccount = {
 // Maps an account type to the activity type derived from it, if any: the
 // activity's types are the set of typed accounts involved in its
 // transactions.
-const accountTypeToActivityType = (accountType: AccountType): ActivityType | null => {
+export const accountTypeToActivityType = (accountType: AccountType): ActivityType | null => {
   if (accountType === AccountType.EXPENSE) {
     return ActivityType.EXPENSE;
   } else if (accountType === AccountType.REVENUE) {

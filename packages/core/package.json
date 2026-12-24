@@ -6,6 +6,7 @@
   },
   "exports": {
     "./activities": "./src/activities/index.ts",
+    "./budgets": "./src/budgets/index.ts",
     "./accounts": "./src/accounts/index.ts",
     "./valuations": "./src/valuations/index.ts",
     "./movements": "./src/movements/index.ts",
