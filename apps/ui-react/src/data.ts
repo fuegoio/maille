@@ -1,3 +1,5 @@
+import type { ActivityType } from "@maille/core/activities";
+import type { BudgetPeriod } from "@maille/core/budgets";
 import type {
   HistoryAction,
   HistoryEntityType,
@@ -12,9 +14,11 @@ import { parseViewConfig } from "@maille/core/views";
 
 import { graphql } from "./gql";
 import { graphqlClient } from "./gql/client";
+import { parseGraphQLDate } from "./lib/date";
 import { useAccounts } from "./stores/accounts";
 import { useActivities } from "./stores/activities";
 import { useAssets } from "./stores/assets";
+import { useBudgets } from "./stores/budgets";
 import { useContacts } from "./stores/contacts";
 import { useCounterparties } from "./stores/counterparties";
 import { useCustomViews } from "./stores/customViews";
@@ -174,6 +178,36 @@ const userDataQuery = graphql(/* GraphQL */ `
       emoji
       startDate
       endDate
+    }
+
+    budgets {
+      id
+      name
+      type
+      category
+      period
+      carryoverWindow
+      startDate
+      endDate
+      levels {
+        id
+        budget
+        amount
+        effectiveFrom
+      }
+      overrides {
+        id
+        budget
+        periodStart
+        amount
+      }
+      adjustments {
+        id
+        budget
+        date
+        delta
+        note
+      }
     }
 
     funds {
@@ -348,6 +382,35 @@ export const fetchUserData = async () => {
       endDate: project.endDate ? new Date(project.endDate) : null,
     })),
   });
+
+  // Populate budgets, anchoring every date on its local calendar day so
+  // period math round-trips in any timezone
+  useBudgets.getState().setBudgets(
+    userData.budgets.map((budget) => ({
+      id: budget.id,
+      name: budget.name,
+      target: {
+        type: budget.type as ActivityType,
+        category: budget.category,
+      },
+      period: budget.period as BudgetPeriod,
+      carryoverWindow: budget.carryoverWindow,
+      startDate: parseGraphQLDate(budget.startDate),
+      endDate: budget.endDate ? parseGraphQLDate(budget.endDate) : null,
+      levels: budget.levels.map((level) => ({
+        ...level,
+        effectiveFrom: parseGraphQLDate(level.effectiveFrom),
+      })),
+      overrides: budget.overrides.map((override) => ({
+        ...override,
+        periodStart: parseGraphQLDate(override.periodStart),
+      })),
+      adjustments: budget.adjustments.map((adjustment) => ({
+        ...adjustment,
+        date: parseGraphQLDate(adjustment.date),
+      })),
+    })),
+  );
 
   // Populate funds (last one wins per id) and fund allocations
   const fundsById = new Map(

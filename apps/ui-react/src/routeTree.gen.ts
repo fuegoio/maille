@@ -20,6 +20,7 @@ import { Route as AuthenticatedMovementsIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedMonthsIndexRouteImport } from './routes/_authenticated/months/index'
 import { Route as AuthenticatedFundsIndexRouteImport } from './routes/_authenticated/funds/index'
 import { Route as AuthenticatedCategoriesIndexRouteImport } from './routes/_authenticated/categories/index'
+import { Route as AuthenticatedBudgetsIndexRouteImport } from './routes/_authenticated/budgets/index'
 import { Route as AuthenticatedActivitiesIndexRouteImport } from './routes/_authenticated/activities/index'
 import { Route as AuthenticatedAccountsIndexRouteImport } from './routes/_authenticated/accounts/index'
 import { Route as AuthenticatedProjectsIdRouteImport } from './routes/_authenticated/projects/$id'
@@ -30,6 +31,7 @@ import { Route as AuthenticatedInvestmentsIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedFundsUntrackedRouteImport } from './routes/_authenticated/funds/untracked'
 import { Route as AuthenticatedFundsIdRouteImport } from './routes/_authenticated/funds/$id'
 import { Route as AuthenticatedCounterpartiesIdRouteImport } from './routes/_authenticated/counterparties/$id'
+import { Route as AuthenticatedBudgetsIdRouteImport } from './routes/_authenticated/budgets/$id'
 import { Route as AuthenticatedAssetsIdRouteImport } from './routes/_authenticated/assets/$id'
 import { Route as AuthenticatedActivitiesToReconciliateRouteImport } from './routes/_authenticated/activities/to-reconciliate'
 import { Route as AuthenticatedActivitiesIdRouteImport } from './routes/_authenticated/activities/$id'
@@ -95,6 +97,12 @@ const AuthenticatedCategoriesIndexRoute =
     path: '/categories/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedBudgetsIndexRoute =
+  AuthenticatedBudgetsIndexRouteImport.update({
+    id: '/budgets/',
+    path: '/budgets/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedActivitiesIndexRoute =
   AuthenticatedActivitiesIndexRouteImport.update({
     id: '/activities/',
@@ -153,6 +161,11 @@ const AuthenticatedCounterpartiesIdRoute =
     path: '/counterparties/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedBudgetsIdRoute = AuthenticatedBudgetsIdRouteImport.update({
+  id: '/budgets/$id',
+  path: '/budgets/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAssetsIdRoute = AuthenticatedAssetsIdRouteImport.update({
   id: '/assets/$id',
   path: '/assets/$id',
@@ -198,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/activities/$id': typeof AuthenticatedActivitiesIdRoute
   '/activities/to-reconciliate': typeof AuthenticatedActivitiesToReconciliateRoute
   '/assets/$id': typeof AuthenticatedAssetsIdRoute
+  '/budgets/$id': typeof AuthenticatedBudgetsIdRoute
   '/counterparties/$id': typeof AuthenticatedCounterpartiesIdRoute
   '/funds/$id': typeof AuthenticatedFundsIdRoute
   '/funds/untracked': typeof AuthenticatedFundsUntrackedRoute
@@ -208,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/accounts/': typeof AuthenticatedAccountsIndexRoute
   '/activities/': typeof AuthenticatedActivitiesIndexRoute
+  '/budgets/': typeof AuthenticatedBudgetsIndexRoute
   '/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/funds/': typeof AuthenticatedFundsIndexRoute
   '/months/': typeof AuthenticatedMonthsIndexRoute
@@ -226,6 +241,7 @@ export interface FileRoutesByTo {
   '/activities/$id': typeof AuthenticatedActivitiesIdRoute
   '/activities/to-reconciliate': typeof AuthenticatedActivitiesToReconciliateRoute
   '/assets/$id': typeof AuthenticatedAssetsIdRoute
+  '/budgets/$id': typeof AuthenticatedBudgetsIdRoute
   '/counterparties/$id': typeof AuthenticatedCounterpartiesIdRoute
   '/funds/$id': typeof AuthenticatedFundsIdRoute
   '/funds/untracked': typeof AuthenticatedFundsUntrackedRoute
@@ -236,6 +252,7 @@ export interface FileRoutesByTo {
   '/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/accounts': typeof AuthenticatedAccountsIndexRoute
   '/activities': typeof AuthenticatedActivitiesIndexRoute
+  '/budgets': typeof AuthenticatedBudgetsIndexRoute
   '/categories': typeof AuthenticatedCategoriesIndexRoute
   '/funds': typeof AuthenticatedFundsIndexRoute
   '/months': typeof AuthenticatedMonthsIndexRoute
@@ -256,6 +273,7 @@ export interface FileRoutesById {
   '/_authenticated/activities/$id': typeof AuthenticatedActivitiesIdRoute
   '/_authenticated/activities/to-reconciliate': typeof AuthenticatedActivitiesToReconciliateRoute
   '/_authenticated/assets/$id': typeof AuthenticatedAssetsIdRoute
+  '/_authenticated/budgets/$id': typeof AuthenticatedBudgetsIdRoute
   '/_authenticated/counterparties/$id': typeof AuthenticatedCounterpartiesIdRoute
   '/_authenticated/funds/$id': typeof AuthenticatedFundsIdRoute
   '/_authenticated/funds/untracked': typeof AuthenticatedFundsUntrackedRoute
@@ -266,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexRoute
   '/_authenticated/activities/': typeof AuthenticatedActivitiesIndexRoute
+  '/_authenticated/budgets/': typeof AuthenticatedBudgetsIndexRoute
   '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/_authenticated/funds/': typeof AuthenticatedFundsIndexRoute
   '/_authenticated/months/': typeof AuthenticatedMonthsIndexRoute
@@ -286,6 +305,7 @@ export interface FileRouteTypes {
     | '/activities/$id'
     | '/activities/to-reconciliate'
     | '/assets/$id'
+    | '/budgets/$id'
     | '/counterparties/$id'
     | '/funds/$id'
     | '/funds/untracked'
@@ -296,6 +316,7 @@ export interface FileRouteTypes {
     | '/projects/$id'
     | '/accounts/'
     | '/activities/'
+    | '/budgets/'
     | '/categories/'
     | '/funds/'
     | '/months/'
@@ -314,6 +335,7 @@ export interface FileRouteTypes {
     | '/activities/$id'
     | '/activities/to-reconciliate'
     | '/assets/$id'
+    | '/budgets/$id'
     | '/counterparties/$id'
     | '/funds/$id'
     | '/funds/untracked'
@@ -324,6 +346,7 @@ export interface FileRouteTypes {
     | '/projects/$id'
     | '/accounts'
     | '/activities'
+    | '/budgets'
     | '/categories'
     | '/funds'
     | '/months'
@@ -343,6 +366,7 @@ export interface FileRouteTypes {
     | '/_authenticated/activities/$id'
     | '/_authenticated/activities/to-reconciliate'
     | '/_authenticated/assets/$id'
+    | '/_authenticated/budgets/$id'
     | '/_authenticated/counterparties/$id'
     | '/_authenticated/funds/$id'
     | '/_authenticated/funds/untracked'
@@ -353,6 +377,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$id'
     | '/_authenticated/accounts/'
     | '/_authenticated/activities/'
+    | '/_authenticated/budgets/'
     | '/_authenticated/categories/'
     | '/_authenticated/funds/'
     | '/_authenticated/months/'
@@ -449,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/budgets/': {
+      id: '/_authenticated/budgets/'
+      path: '/budgets'
+      fullPath: '/budgets/'
+      preLoaderRoute: typeof AuthenticatedBudgetsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/activities/': {
       id: '/_authenticated/activities/'
       path: '/activities'
@@ -519,6 +551,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCounterpartiesIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/budgets/$id': {
+      id: '/_authenticated/budgets/$id'
+      path: '/budgets/$id'
+      fullPath: '/budgets/$id'
+      preLoaderRoute: typeof AuthenticatedBudgetsIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/assets/$id': {
       id: '/_authenticated/assets/$id'
       path: '/assets/$id'
@@ -570,6 +609,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedActivitiesIdRoute: typeof AuthenticatedActivitiesIdRoute
   AuthenticatedActivitiesToReconciliateRoute: typeof AuthenticatedActivitiesToReconciliateRoute
   AuthenticatedAssetsIdRoute: typeof AuthenticatedAssetsIdRoute
+  AuthenticatedBudgetsIdRoute: typeof AuthenticatedBudgetsIdRoute
   AuthenticatedCounterpartiesIdRoute: typeof AuthenticatedCounterpartiesIdRoute
   AuthenticatedFundsIdRoute: typeof AuthenticatedFundsIdRoute
   AuthenticatedFundsUntrackedRoute: typeof AuthenticatedFundsUntrackedRoute
@@ -580,6 +620,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedProjectsIdRoute: typeof AuthenticatedProjectsIdRoute
   AuthenticatedAccountsIndexRoute: typeof AuthenticatedAccountsIndexRoute
   AuthenticatedActivitiesIndexRoute: typeof AuthenticatedActivitiesIndexRoute
+  AuthenticatedBudgetsIndexRoute: typeof AuthenticatedBudgetsIndexRoute
   AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
   AuthenticatedFundsIndexRoute: typeof AuthenticatedFundsIndexRoute
   AuthenticatedMonthsIndexRoute: typeof AuthenticatedMonthsIndexRoute
@@ -596,6 +637,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivitiesToReconciliateRoute:
     AuthenticatedActivitiesToReconciliateRoute,
   AuthenticatedAssetsIdRoute: AuthenticatedAssetsIdRoute,
+  AuthenticatedBudgetsIdRoute: AuthenticatedBudgetsIdRoute,
   AuthenticatedCounterpartiesIdRoute: AuthenticatedCounterpartiesIdRoute,
   AuthenticatedFundsIdRoute: AuthenticatedFundsIdRoute,
   AuthenticatedFundsUntrackedRoute: AuthenticatedFundsUntrackedRoute,
@@ -606,6 +648,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProjectsIdRoute: AuthenticatedProjectsIdRoute,
   AuthenticatedAccountsIndexRoute: AuthenticatedAccountsIndexRoute,
   AuthenticatedActivitiesIndexRoute: AuthenticatedActivitiesIndexRoute,
+  AuthenticatedBudgetsIndexRoute: AuthenticatedBudgetsIndexRoute,
   AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,
   AuthenticatedFundsIndexRoute: AuthenticatedFundsIndexRoute,
   AuthenticatedMonthsIndexRoute: AuthenticatedMonthsIndexRoute,

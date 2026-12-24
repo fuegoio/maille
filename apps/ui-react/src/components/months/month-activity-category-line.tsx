@@ -10,6 +10,7 @@ import { useState, useMemo } from "react";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
+import { MonthBudgetRing } from "@/components/budgets/month-budget-ring";
 import { Button } from "@/components/ui/button";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn } from "@/lib/utils";
@@ -147,6 +148,11 @@ export function MonthActivityCategoryLine({
         </div>
 
         <div className="flex items-center">
+          <MonthBudgetRing
+            monthDate={monthDate}
+            type={activityType}
+            category={category.id}
+          />
           <div
             className={cn("mr-4 text-sm text-muted-foreground", {
               "hidden group-hover:block": !isCategoryFiltered,

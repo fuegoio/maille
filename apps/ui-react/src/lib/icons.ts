@@ -7,6 +7,7 @@ import {
   Layers,
   Tag,
   Tags,
+  Target,
   TentTree,
   Wallet,
 } from "lucide-react";
@@ -24,5 +25,6 @@ export const FundIcon = Wallet;
 export const CategoryIcon = Tag;
 export const SubcategoryIcon = Tags;
 export const ProjectIcon = TentTree;
+export const BudgetIcon = Target;
 export const UntrackedIcon = CircleDashed;
 export const MixedFundsIcon = Layers;

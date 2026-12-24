@@ -1,6 +1,7 @@
 import type { AccountMutation } from "./accounts";
 import type { ActivityMutation } from "./activities";
 import type { AssetMutation } from "./assets";
+import type { BudgetMutation } from "./budgets";
 import type { ContactMutation } from "./contacts";
 import type { CounterpartyMutation } from "./counterparties";
 import type { AssetDepreciationMutation } from "./depreciations";
@@ -21,4 +22,5 @@ export type Mutation =
   | InvestmentMutation
   | ContactMutation
   | FundMutation
+  | BudgetMutation
   | ViewMutation;
