@@ -154,7 +154,7 @@ export function CategoriesTable() {
                   // (row - 14) / 2 - 4.
                   <li
                     key={subcategory.id}
-                    className="relative flex h-9 items-center gap-2 pl-[1.375rem] before:absolute before:inset-y-0 before:left-[7px] before:border-l before:border-border/70 after:absolute after:top-[calc(50%-0.375rem)] after:left-[7px] after:w-3 after:origin-top-left after:rotate-30 after:border-t after:border-border/70 first:before:-top-[11px] last:before:bottom-[calc(50%+0.375rem)] sm:first:before:-top-[9px]"
+                    className="relative flex h-11 items-stretch gap-2 pl-[1.375rem] before:absolute before:inset-y-0 before:left-[7px] before:border-l before:border-border/70 after:absolute after:top-[calc(50%-0.375rem)] after:left-[7px] after:w-3 after:origin-top-left after:rotate-30 after:border-t after:border-border/70 first:before:-top-[11px] last:before:bottom-[calc(50%+0.375rem)] sm:h-10 sm:first:before:-top-[9px]"
                   >
                     <Link
                       to={`/categories/$id/subcategories/$subcategoryId`}
