@@ -314,7 +314,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state } = useSidebar();
 
   return (
     <Button
@@ -322,9 +322,15 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      // Desktop toggles via the rail (click or drag); the trigger is the
-      // mobile affordance only, where the sidebar is a sheet with no rail.
-      className={cn("group md:hidden", className)}
+      // Mobile always needs the trigger (the sheet has no rail). On desktop
+      // the rail closes an open sidebar, so the trigger is the reopen
+      // affordance: hidden while expanded, shown while collapsed. State
+      // initializes synchronously from localStorage, so there is no flash.
+      className={cn(
+        "group md:hidden",
+        state === "collapsed" && "md:flex",
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
