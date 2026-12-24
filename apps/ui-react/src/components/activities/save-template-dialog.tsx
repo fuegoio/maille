@@ -1,4 +1,7 @@
-import { type Transaction } from "@maille/core/activities";
+import {
+  normalizeTransactionTemplateTransactions,
+  type Transaction,
+} from "@maille/core/activities";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useTemplates } from "@/stores/templates";
+
+import { useTemplateMutations } from "./template-mutations";
 
 interface SaveTemplateDialogProps {
   open: boolean;
@@ -29,18 +33,17 @@ export function SaveTemplateDialog({
   onTemplateSaved,
 }: SaveTemplateDialogProps) {
   const [templateName, setTemplateName] = React.useState("");
-  const { addTemplate } = useTemplates();
+  const { createTemplate } = useTemplateMutations();
 
   const handleSave = () => {
     if (!templateName.trim()) return;
 
-    addTemplate({
-      name: templateName,
-      transactions: transactions.map((t) => ({
-        ...t,
-        id: undefined,
-        amount: t.amount / baseAmount,
-      })),
+    createTemplate({
+      name: templateName.trim(),
+      transactions: normalizeTransactionTemplateTransactions(
+        transactions,
+        baseAmount,
+      ),
     });
 
     setTemplateName("");
@@ -72,7 +75,10 @@ export function SaveTemplateDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!templateName.trim()}>
+          <Button
+            onClick={handleSave}
+            disabled={!templateName.trim() || baseAmount <= 0}
+          >
             Save template
           </Button>
         </DialogFooter>

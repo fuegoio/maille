@@ -37,12 +37,13 @@ export const buildTransactionFundMoves = async (params: {
   fromAccount: string;
   toAccount: string;
   fundMovesInput: FundMoveInput[] | null | undefined;
+  executor?: Pick<typeof db, "select">;
 }): Promise<TransactionFundMove[]> => {
   const { userId, transactionDate, amount, fundMovesInput } = params;
 
   if (!fundMovesInput || fundMovesInput.length === 0) return [];
 
-  const accountRows = await db
+  const accountRows = await (params.executor ?? db)
     .select({ id: accounts.id, type: accounts.type })
     .from(accounts)
     .where(

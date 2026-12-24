@@ -265,9 +265,9 @@ type Mutation {
   addAssetValuation(asset: String!, date: Date!, id: String!, value: Float!): AssetValuation!
   addInvestmentPrice(date: Date!, id: String!, investment: String!, price: Float!): InvestmentPrice!
   addTransaction(activityId: String!, amount: Float!, fromAccount: String!, fromAsset: String, fromCounterparty: String, fromInvestment: String, fromQuantity: Float, fundMoves: [FundMoveInput!], id: String!, toAccount: String!, toAsset: String, toCounterparty: String, toInvestment: String, toQuantity: Float): Transaction!
-
+  applyTransactionTemplate(activityId: String!, amount: Float, templateId: String!): [Transaction!]!
   createAccount(id: String!, movements: Boolean, name: String!, startingBalance: Float, startingCashBalance: Float, type: String!): Account!
-  createActivity(category: String, date: Date!, description: String, id: String!, movement: ActivityMovementInput, name: String!, project: String, subcategory: String, transactions: [TransactionInput!]): Activity!
+  createActivity(amount: Float, category: String, date: Date!, description: String, id: String!, movement: ActivityMovementInput, name: String!, project: String, subcategory: String, templateId: String, transactions: [TransactionInput!]): Activity!
   createActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
   createActivitySubCategory(category: String!, emoji: String, id: String!, name: String!): ActivitySubCategory!
   createAsset(account: String!, description: String, id: String!, location: String, name: String!): Asset!
@@ -279,6 +279,7 @@ type Mutation {
   createMovement(account: String!, amount: Float!, date: Date!, id: String!, name: String!): Movement!
   createMovementActivity(activityId: String!, amount: Float!, id: String!, movementId: String!): MovementActivity!
   createProject(emoji: String, id: String!, name: String!): Project!
+  createTransactionTemplate(id: String!, name: String!, transactions: [TransactionTemplateTransactionInput!]!): TransactionTemplate!
   createView(config: String!, id: String!, name: String!, resource: String!, scope: String!): View!
   deleteAccount(id: String!): DeleteAccountResponse!
   deleteActivity(id: String!): DeleteActivityResponse!
@@ -296,12 +297,11 @@ type Mutation {
   deleteMovementActivity(id: String!): DeleteMovementActivityResponse!
   deleteProject(id: String!): Boolean!
   deleteTransaction(activityId: String!, id: String!): DeleteTransactionResponse!
+  deleteTransactionTemplate(id: String!): Boolean!
   deleteView(id: String!): Boolean!
-
   setFundAllocations(allocations: [FundAllocationInput!]!, fund: String!): [FundAllocation!]!
   shareAccount(id: String!, userId: String!): Account!
   shareActivity(id: String!, userId: String!): [ActivitySharing!]!
-
   updateAccount(id: String!, movements: Boolean, name: String, startingBalance: Float, startingCashBalance: Float): Account!
   updateActivity(category: String, date: Date, description: String, id: String!, name: String, project: String, subcategory: String): Activity!
   updateActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
@@ -317,6 +317,7 @@ type Mutation {
   updateMovementActivity(amount: Float!, id: String!): MovementActivity!
   updateProject(emoji: String, endDate: Date, id: String!, name: String, startDate: Date): Project!
   updateTransaction(activityId: String!, amount: Float, fromAccount: String, fromAsset: String, fromCounterparty: String, fromInvestment: String, fromQuantity: Float, fundMoves: [FundMoveInput!], id: String!, toAccount: String, toAsset: String, toCounterparty: String, toInvestment: String, toQuantity: Float): Transaction!
+  updateTransactionTemplate(id: String!, name: String, transactions: [TransactionTemplateTransactionInput!]): TransactionTemplate!
   updateView(config: String, id: String!, name: String): View!
 }
 
@@ -345,6 +346,7 @@ type Query {
   investments: [Investment!]!
   movements: [Movement!]!
   projects: [Project!]!
+  transactionTemplates: [TransactionTemplate!]!
   views: [View!]!
 }
 
@@ -378,6 +380,60 @@ input TransactionInput {
   fromQuantity: Float
   fundMoves: [FundMoveInput!]
   id: String!
+  toAccount: String!
+  toAsset: String
+  toCounterparty: String
+  toInvestment: String
+  toQuantity: Float
+}
+
+type TransactionTemplate {
+  createdAt: Date!
+  id: String!
+  name: String!
+  transactions: [TransactionTemplateTransaction!]!
+  updatedAt: Date!
+}
+
+type TransactionTemplateFundMove {
+  amount: Float!
+  fromFund: String
+  id: String!
+  note: String
+  toFund: String
+}
+
+input TransactionTemplateFundMoveInput {
+  amount: Float!
+  fromFund: String
+  id: String!
+  note: String
+  toFund: String
+}
+
+type TransactionTemplateTransaction {
+  amount: Float!
+  fromAccount: String!
+  fromAsset: String
+  fromCounterparty: String
+  fromInvestment: String
+  fromQuantity: Float
+  fundMoves: [TransactionTemplateFundMove!]!
+  toAccount: String!
+  toAsset: String
+  toCounterparty: String
+  toInvestment: String
+  toQuantity: Float
+}
+
+input TransactionTemplateTransactionInput {
+  amount: Float!
+  fromAccount: String!
+  fromAsset: String
+  fromCounterparty: String
+  fromInvestment: String
+  fromQuantity: Float
+  fundMoves: [TransactionTemplateFundMoveInput!]
   toAccount: String!
   toAsset: String
   toCounterparty: String

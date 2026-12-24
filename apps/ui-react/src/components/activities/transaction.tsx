@@ -108,6 +108,7 @@ interface TransactionProps {
   variant?: "card" | "flat";
   /** Hide the fund / counterparty / asset chips for a simpler layout. */
   showMetadata?: boolean;
+  amountMode?: "currency" | "percentage";
   onUpdate?: (
     updateData: Partial<Transaction> & { fundMoves?: FundMove[] },
   ) => void;
@@ -121,6 +122,7 @@ export function Transaction({
   isFocused,
   variant = "card",
   showMetadata = true,
+  amountMode = "currency",
   onUpdate,
   onDelete,
 }: TransactionProps) {
@@ -420,16 +422,38 @@ export function Transaction({
 
             {/* The leg's amount and actions, on the flow line */}
             <div className="flex shrink-0 items-center justify-end gap-1">
-              <AmountInput
-                value={transaction.amount}
-                onChange={(amount) => {
-                  onUpdate?.({
-                    amount,
-                  });
-                }}
-                mode="cell"
-                className="w-26"
-              />
+              {amountMode === "percentage" ? (
+                <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-label="Percentage of activity amount"
+                    value={transaction.amount * 100}
+                    onChange={(event) =>
+                      onUpdate?.({
+                        amount:
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value) / 100,
+                      })
+                    }
+                    className="h-7 w-20 px-2 text-right font-mono text-xs"
+                  />
+                  <span>%</span>
+                </label>
+              ) : (
+                <AmountInput
+                  value={transaction.amount}
+                  onChange={(amount) => {
+                    onUpdate?.({
+                      amount,
+                    });
+                  }}
+                  mode="cell"
+                  className="w-26"
+                />
+              )}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

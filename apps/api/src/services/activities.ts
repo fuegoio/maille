@@ -44,22 +44,10 @@ import {
 import type { FundMove } from "@maille/core/funds";
 import type { FundMoveInput } from "@/api/funds/types";
 import { logger } from "@/logger";
+import { getTransactionTemplate, instantiateTransactionTemplate } from "@/services/templates";
+import { insertActivityTransaction, type TransactionInputArgs } from "@/services/transaction-input";
 
-export type TransactionInputArgs = {
-  id: string;
-  amount: number;
-  fromAccount: string;
-  fromAsset?: string | null;
-  fromCounterparty?: string | null;
-  fromInvestment?: string | null;
-  fromQuantity?: number | null;
-  toAccount: string;
-  toAsset?: string | null;
-  toCounterparty?: string | null;
-  toInvestment?: string | null;
-  toQuantity?: number | null;
-  fundMoves?: FundMoveInput[] | null;
-};
+export type { TransactionInputArgs } from "@/services/transaction-input";
 
 export type ActivityMovementInputArgs = {
   id: string;
@@ -78,7 +66,27 @@ export type CreateActivityArgs = {
   /** The depreciation schedule generating this activity, if any. */
   depreciation?: string | null;
   transactions?: TransactionInputArgs[] | null;
+  templateId?: string | null;
+  amount?: number | null;
   movement?: ActivityMovementInputArgs | null;
+};
+
+const resolveCreateActivityTransactions = async (
+  userId: string,
+  args: CreateActivityArgs,
+): Promise<TransactionInputArgs[]> => {
+  if (!args.templateId) return args.transactions ?? [];
+  if (args.transactions?.length) {
+    throw new GraphQLError(
+      "Provide either templateId or transactions when creating an activity, not both",
+    );
+  }
+  if (args.amount === null || args.amount === undefined) {
+    throw new GraphQLError("Amount is required when creating an activity from a template");
+  }
+
+  const template = await getTransactionTemplate(userId, args.templateId);
+  return instantiateTransactionTemplate(template, args.amount);
 };
 
 /**
@@ -89,6 +97,7 @@ export type CreateActivityArgs = {
  */
 export async function createActivity(userId: string, clientId: string, args: CreateActivityArgs) {
   const writer = { user: { id: userId }, session: { id: clientId } };
+  const transactionInputs = await resolveCreateActivityTransactions(userId, args);
 
   const accountsQuery = await db.select().from(accounts).where(eq(accounts.user, userId));
 
@@ -146,144 +155,11 @@ export async function createActivity(userId: string, clientId: string, args: Cre
   });
 
   // Transactions
-  const transactionPromises =
-    args.transactions?.map(async (transaction) => {
-      const fromAccount =
-        (
-          await db
-            .select({ id: accounts.id })
-            .from(accounts)
-            .where(
-              and(like(accounts.id, idPattern(transaction.fromAccount)), eq(accounts.user, userId)),
-            )
-            .limit(1)
-        )[0]?.id ?? transaction.fromAccount;
-      const toAccount =
-        (
-          await db
-            .select({ id: accounts.id })
-            .from(accounts)
-            .where(
-              and(like(accounts.id, idPattern(transaction.toAccount)), eq(accounts.user, userId)),
-            )
-            .limit(1)
-        )[0]?.id ?? transaction.toAccount;
-      const fromAsset = transaction.fromAsset
-        ? (
-            await db
-              .select({ id: assets.id })
-              .from(assets)
-              .where(
-                and(like(assets.id, idPattern(transaction.fromAsset)), eq(assets.user, userId)),
-              )
-              .limit(1)
-          )[0]?.id
-        : transaction.fromAsset;
-      const toAsset = transaction.toAsset
-        ? (
-            await db
-              .select({ id: assets.id })
-              .from(assets)
-              .where(and(like(assets.id, idPattern(transaction.toAsset)), eq(assets.user, userId)))
-              .limit(1)
-          )[0]?.id
-        : transaction.toAsset;
-      const fromCounterparty = transaction.fromCounterparty
-        ? (
-            await db
-              .select({ id: counterparties.id })
-              .from(counterparties)
-              .where(
-                and(
-                  like(counterparties.id, idPattern(transaction.fromCounterparty)),
-                  eq(counterparties.user, userId),
-                ),
-              )
-              .limit(1)
-          )[0]?.id
-        : transaction.fromCounterparty;
-      const toCounterparty = transaction.toCounterparty
-        ? (
-            await db
-              .select({ id: counterparties.id })
-              .from(counterparties)
-              .where(
-                and(
-                  like(counterparties.id, idPattern(transaction.toCounterparty)),
-                  eq(counterparties.user, userId),
-                ),
-              )
-              .limit(1)
-          )[0]?.id
-        : transaction.toCounterparty;
-      const fromInvestment = transaction.fromInvestment
-        ? (
-            await db
-              .select({ id: investments.id })
-              .from(investments)
-              .where(
-                and(
-                  like(investments.id, idPattern(transaction.fromInvestment)),
-                  eq(investments.user, userId),
-                ),
-              )
-              .limit(1)
-          )[0]?.id
-        : transaction.fromInvestment;
-      const toInvestment = transaction.toInvestment
-        ? (
-            await db
-              .select({ id: investments.id })
-              .from(investments)
-              .where(
-                and(
-                  like(investments.id, idPattern(transaction.toInvestment)),
-                  eq(investments.user, userId),
-                ),
-              )
-              .limit(1)
-          )[0]?.id
-        : transaction.toInvestment;
-      const fundMoves = await buildTransactionFundMoves({
-        userId,
-        transactionDate: new Date(args.date),
-        amount: transaction.amount,
-        fromAccount,
-        toAccount,
-        fundMovesInput: transaction.fundMoves,
-      });
-      const transactionResults = await db
-        .insert(transactions)
-        .values({
-          id: transaction.id,
-          amount: transaction.amount,
-          fromAccount,
-          toAccount,
-          fromAsset,
-          toAsset,
-          fromCounterparty,
-          toCounterparty,
-          fromInvestment,
-          toInvestment,
-          fromQuantity: transaction.fromQuantity ?? null,
-          toQuantity: transaction.toQuantity ?? null,
-          activity: args.id,
-          fundMoves,
-        })
-        .returning();
-      const newTransaction = transactionResults[0];
-
-      if (!newTransaction) {
-        throw new GraphQLError("Failed to create transaction");
-      }
-
-      return {
-        ...newTransaction,
-        fundMoves: toFundMoves(newTransaction.id, newTransaction.fundMoves),
-      };
-    }) || [];
-
-  const newTransactions = await Promise.all(transactionPromises);
+  const newTransactions = await Promise.all(
+    transactionInputs.map((transaction) =>
+      insertActivityTransaction(userId, args.id, new Date(args.date), transaction),
+    ),
+  );
 
   // Movements
   let newMovements: ActivityMovement[] = [];

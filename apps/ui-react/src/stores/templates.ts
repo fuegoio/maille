@@ -1,29 +1,21 @@
-import { type Transaction } from "@maille/core/activities";
+import type { TransactionTemplate } from "@maille/core/activities";
+import type { SyncEvent } from "@maille/core/sync";
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { storage } from "./storage";
+import type { Mutation } from "@/mutations";
 
-interface TransactionTemplate {
-  id: string;
-  name: string;
-  transactions: Omit<Transaction, "id">[];
-}
+import { storage } from "./storage";
 
 interface TemplatesState {
   templates: TransactionTemplate[];
-
+  setTemplates: (templates: TransactionTemplate[]) => void;
   getTemplateById: (templateId: string) => TransactionTemplate | undefined;
   getTemplates: () => TransactionTemplate[];
-
-  addTemplate: (
-    template: Omit<TransactionTemplate, "id">,
-  ) => TransactionTemplate;
-  updateTemplate: (
-    templateId: string,
-    update: { name?: string; transactions?: Omit<Transaction, "id">[] },
-  ) => void;
-  deleteTemplate: (templateId: string) => void;
+  handleEvent: (event: SyncEvent) => void;
+  handleMutationSuccess: (mutation: Mutation) => void;
+  handleMutationError: (mutation: Mutation) => void;
 }
 
 export const useTemplates = create<TemplatesState>()(
@@ -31,54 +23,72 @@ export const useTemplates = create<TemplatesState>()(
     (set, get) => ({
       templates: [],
 
-      getTemplateById: (
-        templateId: string,
-      ): TransactionTemplate | undefined => {
-        return get().templates.find((t) => t.id === templateId);
+      setTemplates: (templates) => set({ templates }),
+
+      getTemplateById: (templateId) =>
+        get().templates.find((template) => template.id === templateId),
+
+      getTemplates: () => get().templates,
+
+      handleEvent: (event) => {
+        if (event.type === "createTransactionTemplate") {
+          if (
+            get().templates.some((template) => template.id === event.payload.id)
+          ) {
+            return;
+          }
+          set({ templates: [...get().templates, event.payload] });
+        } else if (event.type === "updateTransactionTemplate") {
+          set({
+            templates: get().templates.map((template) =>
+              template.id === event.payload.id
+                ? {
+                    ...template,
+                    name: event.payload.name ?? template.name,
+                    transactions:
+                      event.payload.transactions ?? template.transactions,
+                    updatedAt: event.payload.updatedAt ?? template.updatedAt,
+                  }
+                : template,
+            ),
+          });
+        } else if (event.type === "deleteTransactionTemplate") {
+          set({
+            templates: get().templates.filter(
+              (template) => template.id !== event.payload.id,
+            ),
+          });
+        }
       },
 
-      getTemplates: (): TransactionTemplate[] => {
-        return get().templates;
-      },
+      handleMutationSuccess: () => {},
 
-      addTemplate: (template): TransactionTemplate => {
-        const newTemplate = {
-          ...template,
-          id: crypto.randomUUID(),
-        };
-
-        set((state) => ({
-          templates: [...state.templates, newTemplate],
-        }));
-
-        return newTemplate;
-      },
-
-      updateTemplate: (templateId, update) => {
-        set((state) => ({
-          templates: state.templates.map((template) => {
-            if (template.id === templateId) {
-              return {
-                ...template,
-                ...update,
-              };
-            }
-            return template;
-          }),
-        }));
-      },
-
-      deleteTemplate: (templateId) => {
-        set((state) => ({
-          templates: state.templates.filter(
-            (template) => template.id !== templateId,
-          ),
-        }));
+      handleMutationError: (mutation) => {
+        if (mutation.name === "createTransactionTemplate") {
+          set({
+            templates: get().templates.filter(
+              (template) => template.id !== mutation.variables.id,
+            ),
+          });
+        } else if (mutation.name === "updateTransactionTemplate") {
+          const rollback = mutation.rollbackData;
+          set({
+            templates: get().templates.map((template) =>
+              template.id === mutation.variables.id ? rollback : template,
+            ),
+          });
+        } else if (mutation.name === "deleteTransactionTemplate") {
+          const rollback = mutation.rollbackData;
+          if (get().templates.some((template) => template.id === rollback.id)) {
+            return;
+          }
+          set({ templates: [...get().templates, rollback] });
+        }
       },
     }),
     {
-      name: "transaction-templates",
-      storage: storage,
+      name: "transaction-templates-v2",
+      storage,
     },
   ),
 );

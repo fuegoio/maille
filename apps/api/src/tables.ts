@@ -16,6 +16,7 @@ import { AccountType, type AssetDepreciationMethod } from "@maille/core/accounts
 import type { SerializedHistoryEntry } from "@maille/core/history";
 import { DEFAULT_FUND_COLOR } from "@maille/core/funds";
 import type { TransactionFundMove } from "@/api/funds/types";
+import type { TransactionTemplateTransaction } from "@maille/core/activities";
 import type { SyncEvent } from "@maille/core/sync";
 import type { ViewResource } from "@maille/core/views";
 import { relations } from "drizzle-orm";
@@ -655,4 +656,21 @@ export const views = pgTable("views", {
   resource: text("resource").notNull().$type<ViewResource>(),
   config: text("config").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const transactionTemplates = pgTable("transaction_templates", {
+  id: text("id").primaryKey(),
+  user: text("user")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  transactions: jsonb("transactions")
+    .$type<TransactionTemplateTransaction[]>()
+    .notNull()
+    .default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
 });

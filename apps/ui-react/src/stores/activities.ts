@@ -459,7 +459,10 @@ export const useActivities = create<ActivitiesState>()(
                         (transaction) => ({
                           ...transaction,
                           fundMoves: (transaction.fundMoves ?? []).map(
-                            (leg) => ({ ...leg, date: update.date! }),
+                            (leg) => ({
+                              ...leg,
+                              date: update.date!,
+                            }),
                           ),
                         }),
                       ),
@@ -774,15 +777,64 @@ export const useActivities = create<ActivitiesState>()(
       handleMutationSuccess: (mutation: Mutation) => {
         if (!mutation.result) return;
         if (mutation.name === "createActivity") {
+          const created = mutation.result.createActivity;
           set((state) => ({
             activities: state.activities.map((activity) => {
               if (activity.id === mutation.variables.id) {
                 return {
                   ...activity,
-                  id: mutation.result!.createActivity.id,
+                  id: created.id,
+                  transactions: activity.transactions.map(
+                    (transaction, index) => {
+                      const saved = created.transactions?.[index];
+                      if (!saved) return transaction;
+                      return {
+                        ...transaction,
+                        id: saved.id,
+                        fundMoves: transaction.fundMoves?.map(
+                          (move, moveIndex) => ({
+                            ...move,
+                            id:
+                              (saved.fundMoves ?? [])[moveIndex]?.id ?? move.id,
+                            transaction: saved.id,
+                          }),
+                        ),
+                      };
+                    },
+                  ),
                 };
               }
               return activity;
+            }),
+          }));
+        } else if (mutation.name === "applyTransactionTemplate") {
+          const savedTransactions = mutation.result.applyTransactionTemplate;
+          const optimisticIds = mutation.events
+            .filter((event) => event.type === "addTransaction")
+            .map((event) => event.payload.id);
+          set((state) => ({
+            activities: state.activities.map((activity) => {
+              if (activity.id !== mutation.variables.activityId)
+                return activity;
+              return {
+                ...activity,
+                transactions: activity.transactions.map((transaction) => {
+                  const index = optimisticIds.indexOf(transaction.id);
+                  const saved = savedTransactions[index];
+                  if (!saved) return transaction;
+                  return {
+                    ...transaction,
+                    id: saved.id,
+                    fundMoves: transaction.fundMoves?.map(
+                      (move, moveIndex) => ({
+                        ...move,
+                        id: (saved.fundMoves ?? [])[moveIndex]?.id ?? move.id,
+                        transaction: saved.id,
+                      }),
+                    ),
+                  };
+                }),
+              };
             }),
           }));
         } else if (mutation.name === "shareActivity") {
@@ -833,6 +885,31 @@ export const useActivities = create<ActivitiesState>()(
           });
         } else if (mutation.name === "deleteActivitySubCategory") {
           get().restoreActivitySubcategory(mutation.rollbackData);
+        } else if (mutation.name === "applyTransactionTemplate") {
+          const optimisticIds = mutation.events
+            .filter((event) => event.type === "addTransaction")
+            .map((event) => event.payload.id);
+          set((state) => ({
+            activities: state.activities.map((activity) => {
+              if (activity.id !== mutation.rollbackData.activityId) {
+                return activity;
+              }
+              const transactions = [
+                ...mutation.rollbackData.transactions,
+                ...activity.transactions.filter(
+                  (transaction) => !optimisticIds.includes(transaction.id),
+                ),
+              ];
+              return {
+                ...activity,
+                transactions,
+                ...activityDerivedFields(
+                  { ...activity, transactions },
+                  useMovements.getState().getMovementById,
+                ),
+              };
+            }),
+          }));
         } else if (mutation.name === "addTransaction") {
           get().deleteTransaction(
             mutation.variables.activityId,

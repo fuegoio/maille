@@ -1,4 +1,8 @@
-import type { Activity, Transaction } from "@maille/core/activities";
+import type {
+  Activity,
+  Transaction,
+  TransactionTemplate,
+} from "@maille/core/activities";
 import type { FundMove } from "@maille/core/funds";
 
 import { ArrowLeftRight } from "lucide-react";
@@ -21,6 +25,7 @@ import {
 import { useAccounts } from "@/stores/accounts";
 import { useSync } from "@/stores/sync";
 
+import { useTemplateMutations } from "./template-mutations";
 import { Transaction as TransactionComponent } from "./transaction";
 import { TransactionDropdown } from "./transaction-dropdown";
 
@@ -37,6 +42,7 @@ export function ActivityTransactions({
   focusTransactionId,
 }: ActivityTransactionsProps) {
   const mutate = useSync((state) => state.mutate);
+  const { applyTemplate } = useTemplateMutations();
   const accounts = useAccounts((state) => state.accounts);
   const defaultFundByAccount = useAccountDefaultFunds();
   const [stagedTransactions, setStagedTransactions] = useState<
@@ -154,69 +160,11 @@ export function ActivityTransactions({
     });
   };
 
-  const handleApplyTemplate = (transactions: Omit<Transaction, "id">[]) => {
-    // Clear existing transactions and add new ones from template
-    activity.transactions.forEach((transaction) => {
-      handleTransactionDelete(transaction);
-    });
-
-    transactions.forEach((transaction) => {
-      // Templates carry no fund legs: classify each new leg into its
-      // accounts' default funds
-      const fundMoves = classifyFundMoves({
-        fromAccount: transaction.fromAccount,
-        toAccount: transaction.toAccount,
-        amount: transaction.amount,
-        accounts,
-        defaultFundByAccount,
-        date: activity.date,
-      });
-
-      mutate({
-        name: "addTransaction",
-        mutation: addTransactionMutation,
-        variables: {
-          activityId: activity.id,
-          id: crypto.randomUUID(),
-          amount: transaction.amount,
-          fromAccount: transaction.fromAccount,
-          fromAsset: transaction.fromAsset || null,
-          fromCounterparty: transaction.fromCounterparty || null,
-          toAccount: transaction.toAccount,
-          toAsset: transaction.toAsset || null,
-          toCounterparty: transaction.toCounterparty || null,
-          fundMoves: fundMoves.map((move) => ({
-            id: move.id,
-            fromFund: move.fromFund,
-            toFund: move.toFund,
-            amount: move.amount,
-            note: move.note,
-          })),
-        },
-        rollbackData: undefined,
-        events: [
-          {
-            type: "addTransaction",
-            payload: {
-              activityId: activity.id,
-              id: crypto.randomUUID(),
-              fundMoves: fundMoves.map((move) => ({
-                ...move,
-                date: move.date.toISOString(),
-              })),
-              amount: transaction.amount,
-              fromAccount: transaction.fromAccount,
-              fromAsset: transaction.fromAsset || null,
-              fromCounterparty: transaction.fromCounterparty || null,
-              toAccount: transaction.toAccount,
-              toAsset: transaction.toAsset || null,
-              toCounterparty: transaction.toCounterparty || null,
-            },
-          },
-          addTransactionHistoryEvent(activity, transaction),
-        ],
-      });
-    });
+  const handleApplyTemplate = (
+    template: TransactionTemplate,
+    baseAmount: number,
+  ) => {
+    applyTemplate(activity, template, baseAmount);
   };
 
   const commitTransaction = (transaction: StagedTransaction) => {

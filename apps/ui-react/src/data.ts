@@ -1,4 +1,9 @@
 import type {
+  Transaction,
+  TransactionTemplate,
+  TransactionTemplateTransaction,
+} from "@maille/core/activities";
+import type {
   HistoryAction,
   HistoryEntityType,
   HistoryChange,
@@ -12,6 +17,7 @@ import { parseViewConfig } from "@maille/core/views";
 
 import { graphql } from "./gql";
 import { graphqlClient } from "./gql/client";
+import { createTransactionTemplateMutation } from "./mutations/templates";
 import { useAccounts } from "./stores/accounts";
 import { useActivities } from "./stores/activities";
 import { useAssets } from "./stores/assets";
@@ -23,7 +29,9 @@ import { useFunds } from "./stores/funds";
 import { useInvestments } from "./stores/investments";
 import { useMovements } from "./stores/movements";
 import { useProjects } from "./stores/projects";
+import { storage } from "./stores/storage";
 import { useSync } from "./stores/sync";
+import { useTemplates } from "./stores/templates";
 
 type SerializedHistoryEntryData = {
   id: string;
@@ -264,8 +272,110 @@ const userDataQuery = graphql(/* GraphQL */ `
       config
       createdAt
     }
+
+    transactionTemplates {
+      id
+      name
+      createdAt
+      updatedAt
+      transactions {
+        amount
+        fromAccount
+        fromAsset
+        fromCounterparty
+        fromInvestment
+        fromQuantity
+        toAccount
+        toAsset
+        toCounterparty
+        toInvestment
+        toQuantity
+        fundMoves {
+          id
+          fromFund
+          toFund
+          amount
+          note
+        }
+      }
+    }
   }
 `);
+
+type LegacyTransactionTemplate = {
+  id: string;
+  name: string;
+  transactions: Omit<Transaction, "id">[];
+};
+
+const migrateLegacyTransactionTemplates = (
+  serverTemplates: TransactionTemplate[],
+) => {
+  if (localStorage.getItem("transaction-templates-migrated")) return;
+
+  const persisted = storage.getItem("transaction-templates") as {
+    state?: { templates?: LegacyTransactionTemplate[] };
+  } | null;
+  const legacyTemplates = persisted?.state?.templates ?? [];
+  const serverIds = new Set(serverTemplates.map((template) => template.id));
+
+  for (const template of legacyTemplates) {
+    if (!template.id || !template.name || serverIds.has(template.id)) continue;
+    const transactions: TransactionTemplateTransaction[] =
+      template.transactions.map((transaction) => {
+        const legacyFundMoves = transaction.fundMoves ?? [];
+        const fundMoveTotal = legacyFundMoves.reduce(
+          (sum, move) => sum + Math.abs(move.amount),
+          0,
+        );
+        return {
+          amount: transaction.amount,
+          fromAccount: transaction.fromAccount,
+          fromAsset: transaction.fromAsset ?? null,
+          fromCounterparty: transaction.fromCounterparty ?? null,
+          fromInvestment: transaction.fromInvestment ?? null,
+          fromQuantity: transaction.fromQuantity ?? null,
+          toAccount: transaction.toAccount,
+          toAsset: transaction.toAsset ?? null,
+          toCounterparty: transaction.toCounterparty ?? null,
+          toInvestment: transaction.toInvestment ?? null,
+          toQuantity: transaction.toQuantity ?? null,
+          fundMoves: legacyFundMoves.map((move) => ({
+            id: move.id || crypto.randomUUID(),
+            fromFund: move.fromFund,
+            toFund: move.toFund,
+            amount:
+              fundMoveTotal > 0
+                ? transaction.amount * (Math.abs(move.amount) / fundMoveTotal)
+                : 0,
+            note: move.note ?? null,
+          })),
+        };
+      });
+    const now = new Date().toISOString();
+    useSync.getState().mutate({
+      name: "createTransactionTemplate",
+      mutation: createTransactionTemplateMutation,
+      variables: { id: template.id, name: template.name, transactions },
+      rollbackData: undefined,
+      events: [
+        {
+          type: "createTransactionTemplate",
+          payload: {
+            id: template.id,
+            name: template.name,
+            transactions,
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+      ],
+    });
+  }
+
+  localStorage.setItem("transaction-templates-migrated", "true");
+  storage.removeItem("transaction-templates");
+};
 
 export const fetchUserData = async () => {
   const userData = await graphqlClient.request(userDataQuery);
@@ -416,6 +526,9 @@ export const fetchUserData = async () => {
     })),
   );
 
+  useTemplates.getState().setTemplates(userData.transactionTemplates);
+  migrateLegacyTransactionTemplates(userData.transactionTemplates);
+
   return userData;
 };
 
@@ -438,4 +551,5 @@ export const clearAllStores = () => {
   useProjects.setState({ projects: [] });
   useFunds.setState({ funds: [], fundAllocations: [] });
   useCustomViews.setState({ views: [] });
+  useTemplates.setState({ templates: [] });
 };

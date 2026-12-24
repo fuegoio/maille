@@ -330,6 +330,353 @@ describe("investments", () => {
   });
 });
 
+describe("transaction templates", () => {
+  const CREATE_TEMPLATE = /* GraphQL */ `
+    mutation CreateTransactionTemplate(
+      $id: String!
+      $name: String!
+      $transactions: [TransactionTemplateTransactionInput!]!
+    ) {
+      createTransactionTemplate(id: $id, name: $name, transactions: $transactions) {
+        id
+        name
+        transactions {
+          amount
+          fromAccount
+          toAccount
+          fundMoves {
+            id
+            amount
+          }
+        }
+      }
+    }
+  `;
+
+  const TEMPLATE_QUERY = /* GraphQL */ `
+    query TransactionTemplates {
+      transactionTemplates {
+        id
+        name
+        transactions {
+          amount
+          fromAccount
+          toAccount
+        }
+      }
+    }
+  `;
+
+  const createTemplate = async (
+    user: TestUser,
+    id: string,
+    name: string,
+    transactions: Record<string, unknown>[],
+  ) =>
+    gql<{ createTransactionTemplate: { id: string; name: string } }>(user.token, CREATE_TEMPLATE, {
+      id,
+      name,
+      transactions,
+    });
+
+  it("persists user-scoped CRUD", async () => {
+    const owner = await createUser();
+    const intruder = await createUser();
+    const templateId = crypto.randomUUID();
+    const transactions = [
+      {
+        amount: 1,
+        fromAccount: owner.bankAccountId,
+        toAccount: owner.expenseAccountId,
+        fundMoves: [],
+      },
+    ];
+
+    await createTemplate(owner, templateId, "Expense", transactions);
+    const ownerTemplates = await gql<{
+      transactionTemplates: { id: string; name: string }[];
+    }>(owner.token, TEMPLATE_QUERY);
+    expect(ownerTemplates.transactionTemplates).toEqual([
+      expect.objectContaining({ id: templateId, name: "Expense" }),
+    ]);
+    const intruderTemplates = await gql<{
+      transactionTemplates: unknown[];
+    }>(intruder.token, TEMPLATE_QUERY);
+    expect(intruderTemplates.transactionTemplates).toEqual([]);
+
+    await gql(
+      owner.token,
+      `
+      mutation UpdateTransactionTemplate($id: String!, $name: String, $transactions: [TransactionTemplateTransactionInput!]) {
+        updateTransactionTemplate(id: $id, name: $name, transactions: $transactions) { id name }
+      }
+    `,
+      {
+        id: templateId,
+        name: "Renamed",
+        transactions: [
+          {
+            amount: 1,
+            fromAccount: owner.revenueAccountId,
+            toAccount: owner.bankAccountId,
+            fundMoves: [],
+          },
+        ],
+      },
+    );
+    const updated = await gql<{
+      transactionTemplates: {
+        id: string;
+        name: string;
+        transactions: { fromAccount: string; toAccount: string }[];
+      }[];
+    }>(owner.token, TEMPLATE_QUERY);
+    expect(updated.transactionTemplates[0]).toEqual(
+      expect.objectContaining({
+        id: templateId,
+        name: "Renamed",
+        transactions: [
+          expect.objectContaining({
+            fromAccount: owner.revenueAccountId,
+            toAccount: owner.bankAccountId,
+          }),
+        ],
+      }),
+    );
+
+    const deleted = await gql<{ deleteTransactionTemplate: boolean }>(
+      owner.token,
+      `mutation DeleteTransactionTemplate($id: String!) {
+        deleteTransactionTemplate(id: $id)
+      }`,
+      { id: templateId },
+    );
+    expect(deleted.deleteTransactionTemplate).toBe(true);
+  });
+
+  it("creates an activity from a template with fresh ids and scaled fund moves", async () => {
+    const user = await createUser();
+    const otherUser = await createUser();
+    const fundId = await createFund(user, "Template fund");
+    const templateId = crypto.randomUUID();
+    await createTemplate(
+      user,
+      templateId,
+      "Split",
+      [0.6, 0.4].map((amount) => ({
+        amount,
+        fromAccount: user.bankAccountId,
+        toAccount: user.expenseAccountId,
+        fundMoves: [
+          {
+            id: crypto.randomUUID(),
+            fromFund: fundId,
+            amount,
+          },
+        ],
+      })),
+    );
+
+    const created = await gql<{
+      createActivity: {
+        id: string;
+        transactions: {
+          id: string;
+          amount: number;
+          fundMoves: { id: string; amount: number; date: string }[];
+        }[];
+      };
+    }>(
+      user.token,
+      `
+      mutation CreateActivityFromTemplate($id: String!, $templateId: String!, $amount: Float) {
+        createActivity(
+          id: $id
+          name: "From template"
+          date: "2026-02-03"
+          templateId: $templateId
+          amount: $amount
+        ) {
+          id
+          transactions {
+            id
+            amount
+            fundMoves { id amount date }
+          }
+        }
+      }
+    `,
+      { id: crypto.randomUUID(), templateId, amount: 100 },
+    );
+
+    expect(created.createActivity.transactions.map((transaction) => transaction.amount)).toEqual([
+      60, 40,
+    ]);
+    expect(
+      new Set(created.createActivity.transactions.map((transaction) => transaction.id)).size,
+    ).toBe(2);
+    expect(
+      created.createActivity.transactions.map((transaction) => transaction.fundMoves[0]?.amount),
+    ).toEqual([60, 40]);
+    expect(created.createActivity.transactions[0]?.fundMoves[0]?.date).toContain("2026-02-03");
+
+    await expect(
+      gql(
+        user.token,
+        `
+      mutation ConflictingTemplateActivity($id: String!, $templateId: String!, $transactions: [TransactionInput!]) {
+        createActivity(
+          id: $id
+          name: "Conflict"
+          date: "2026-02-03"
+          templateId: $templateId
+          amount: 100
+          transactions: $transactions
+        ) { id }
+      }
+    `,
+        {
+          id: crypto.randomUUID(),
+          templateId,
+          transactions: [
+            {
+              id: crypto.randomUUID(),
+              amount: 100,
+              fromAccount: user.bankAccountId,
+              toAccount: user.expenseAccountId,
+            },
+          ],
+        },
+      ),
+    ).rejects.toThrow("either templateId or transactions");
+
+    await expect(
+      gql(
+        otherUser.token,
+        `
+      mutation MissingTemplateActivity($id: String!, $templateId: String!) {
+        createActivity(
+          id: $id
+          name: "Missing"
+          date: "2026-02-03"
+          templateId: $templateId
+          amount: 100
+        ) { id }
+      }
+    `,
+        { id: crypto.randomUUID(), templateId },
+      ),
+    ).rejects.toThrow("Transaction template not found");
+  });
+
+  it("applies a template to an existing activity by replacing its transactions", async () => {
+    const user = await createUser();
+    const activityId = crypto.randomUUID();
+    const previousTransactionId = crypto.randomUUID();
+    await gql(
+      user.token,
+      `
+      mutation CreateActivity($id: String!, $transactionId: String!) {
+        createActivity(
+          id: $id
+          name: "Existing"
+          date: "2026-02-03"
+          transactions: [{
+            id: $transactionId
+            amount: 100
+            fromAccount: "${user.bankAccountId}"
+            toAccount: "${user.expenseAccountId}"
+          }]
+        ) { id }
+      }
+    `,
+      { id: activityId, transactionId: previousTransactionId },
+    );
+
+    const templateId = crypto.randomUUID();
+    await createTemplate(
+      user,
+      templateId,
+      "Quarter split",
+      [0.25, 0.75].map((amount) => ({
+        amount,
+        fromAccount: user.bankAccountId,
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      })),
+    );
+    const applied = await gql<{
+      applyTransactionTemplate: { id: string; amount: number }[];
+    }>(
+      user.token,
+      `
+      mutation ApplyTransactionTemplate($activityId: String!, $templateId: String!, $amount: Float) {
+        applyTransactionTemplate(
+          activityId: $activityId
+          templateId: $templateId
+          amount: $amount
+        ) { id amount }
+      }
+    `,
+      { activityId, templateId, amount: 200 },
+    );
+
+    expect(applied.applyTransactionTemplate.map((transaction) => transaction.amount)).toEqual([
+      50, 150,
+    ]);
+    expect(applied.applyTransactionTemplate.map((transaction) => transaction.id)).not.toContain(
+      previousTransactionId,
+    );
+    const activities = await gql<{
+      activities: { id: string; transactions: { id: string; amount: number }[] }[];
+    }>(user.token, `query { activities { id transactions { id amount } } }`);
+    const activity = activities.activities.find((item) => item.id === activityId);
+    expect(activity?.transactions.map((transaction) => transaction.id).sort()).toEqual(
+      applied.applyTransactionTemplate.map((transaction) => transaction.id).sort(),
+    );
+
+    const invalidTemplateId = crypto.randomUUID();
+    await createTemplate(user, invalidTemplateId, "Invalid second leg", [
+      {
+        amount: 0.5,
+        fromAccount: user.bankAccountId,
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      },
+      {
+        amount: 0.5,
+        fromAccount: crypto.randomUUID(),
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      },
+    ]);
+    await expect(
+      gql(
+        user.token,
+        `
+        mutation ApplyInvalidTemplate($activityId: String!, $templateId: String!) {
+          applyTransactionTemplate(
+            activityId: $activityId
+            templateId: $templateId
+            amount: 100
+          ) { id }
+        }
+      `,
+        { activityId, templateId: invalidTemplateId },
+      ),
+    ).rejects.toThrow();
+    const afterRollback = await gql<{
+      activities: { id: string; transactions: { id: string }[] }[];
+    }>(user.token, `query { activities { id transactions { id } } }`);
+    expect(
+      afterRollback.activities
+        .find((item) => item.id === activityId)
+        ?.transactions.map((transaction) => transaction.id)
+        .sort(),
+    ).toEqual(applied.applyTransactionTemplate.map((transaction) => transaction.id).sort());
+  });
+});
+
 //
 // MCP server (OAuth 2.1)
 //
@@ -553,6 +900,9 @@ describe("MCP server", () => {
         "list_movements",
         "create_movement",
         "create_activity",
+        "list_transaction_templates",
+        "create_transaction_template",
+        "apply_transaction_template",
       ]),
     );
 
@@ -619,6 +969,60 @@ describe("MCP server", () => {
     });
     expect(overAllocated.isError).toBe(true);
 
+    const mcpTemplate = await callMcpTool(accessToken, "create_transaction_template", {
+      name: "MCP split",
+      transactions: [0.5, 0.5].map((amount) => ({
+        amount,
+        fromAccount: user.bankAccountId,
+        toAccount: user.expenseAccountId,
+        fundMoves: [],
+      })),
+    });
+    expect(mcpTemplate.isError).toBe(false);
+    const templateId = mcpTemplate.json().id as string;
+
+    const renamedTemplate = await callMcpTool(accessToken, "update_transaction_template", {
+      id: templateId,
+      name: "MCP even split",
+    });
+    expect(renamedTemplate.isError).toBe(false);
+    const fetchedTemplate = await callMcpTool(accessToken, "get_transaction_template", {
+      id: templateId,
+    });
+    expect(fetchedTemplate.json().name).toBe("MCP even split");
+
+    const fromTemplate = await callMcpTool(accessToken, "create_activity", {
+      name: "MCP template activity",
+      date: "2026-01-19",
+      amount: 80,
+      templateId,
+    });
+    expect(fromTemplate.isError).toBe(false);
+    expect(
+      fromTemplate.json().transactions.map((transaction: { amount: number }) => transaction.amount),
+    ).toEqual([40, 40]);
+
+    const appliedTemplate = await callMcpTool(accessToken, "apply_transaction_template", {
+      activityId: fromTemplate.json().id,
+      templateId,
+      amount: 100,
+    });
+    expect(appliedTemplate.isError).toBe(false);
+    expect(
+      appliedTemplate.json().map((transaction: { amount: number }) => transaction.amount),
+    ).toEqual([50, 50]);
+
+    const listedTemplates = await callMcpTool(accessToken, "list_transaction_templates", {
+      search: "even split",
+    });
+    expect(listedTemplates.json().items.map((template: { id: string }) => template.id)).toContain(
+      templateId,
+    );
+    const deletedTemplate = await callMcpTool(accessToken, "delete_transaction_template", {
+      id: templateId,
+    });
+    expect(deletedTemplate.isError).toBe(false);
+
     const { movements } = await queryMovements(user);
     const movement = movements.find((m) => m.id === movementId);
     expect(movement?.status).toBe("completed");
@@ -642,6 +1046,13 @@ describe("MCP server", () => {
     // Writes are attributed to the OAuth client in the sync events.
     const { events } = await queryEvents(user);
     expect(events.some((event) => event.clientId === `mcp-${client.clientId}`)).toBe(true);
+    expect(events.map((event) => event.type)).toEqual(
+      expect.arrayContaining([
+        "createTransactionTemplate",
+        "updateTransactionTemplate",
+        "deleteTransactionTemplate",
+      ]),
+    );
 
     // Refresh tokens keep the client connected.
     const refreshed = await fetch(`${baseUrl}/api/auth/oauth2/token`, {
@@ -668,6 +1079,10 @@ describe("MCP server", () => {
     const toolNames = (tools.body.result.tools as { name: string }[]).map((tool) => tool.name);
     expect(toolNames).toContain("list_activities");
     expect(toolNames).toContain("list_views");
+    expect(toolNames).toContain("list_transaction_templates");
+    expect(toolNames).toContain("get_transaction_template");
+    expect(toolNames).not.toContain("create_transaction_template");
+    expect(toolNames).not.toContain("apply_transaction_template");
     expect(toolNames).not.toContain("create_movement");
     expect(toolNames).not.toContain("create_activity");
     expect(toolNames).not.toContain("create_account");

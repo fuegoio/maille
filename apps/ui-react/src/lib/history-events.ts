@@ -454,3 +454,37 @@ export function removeTransactionHistoryEvent(
     ),
   )!;
 }
+
+export function applyTemplateHistoryEvents(
+  activity: Activity,
+  previousTransactions: Transaction[],
+  newTransactions: Transaction[],
+): ExpectedHistoryEvent[] {
+  let current = activity.history;
+  const events: ExpectedHistoryEvent[] = [];
+  const entries = [
+    ...previousTransactions.map((transaction) =>
+      buildRemoveTransactionEntry(
+        "activity",
+        activity.id,
+        toTransactionSnapshot(transaction),
+      ),
+    ),
+    ...newTransactions.map((transaction) =>
+      buildAddTransactionEntry(
+        "activity",
+        activity.id,
+        toTransactionSnapshot(transaction),
+      ),
+    ),
+  ];
+
+  for (const entry of entries) {
+    const event = historyEvent(current, entry);
+    if (!event) continue;
+    events.push(event);
+    current = appendWithCompaction(current, event.payload).history;
+  }
+
+  return events;
+}
