@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 
 import { CircleDashed, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { EntityIcon } from "@/components/shared/entity-icon";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,29 @@ interface IconPickerProps {
   className?: string;
 }
 
+type IconEntry = {
+  icon: LucideIcon;
+  label: string;
+  keywords?: string;
+  group: string;
+};
+
+const ALL_ENTRIES = Object.entries(ENTITY_ICONS) as [
+  EntityIconKey,
+  IconEntry,
+][];
+
+/** The modal dialog scroll lock (react-remove-scroll) cancels native
+ *  wheel/touch scrolling on portaled content and hides body overflow via
+ *  an injected stylesheet; while locked we scroll manually. */
+function isScrollLocked() {
+  return getComputedStyle(document.body).overflow === "hidden";
+}
+
 /**
  * The monochrome icon set for categories, subcategories and projects:
- * a large curated vocabulary with search. The chosen key is stored in
- * the entity's `emoji` column (a plain string field).
+ * a large curated vocabulary, grouped by theme, with search. The chosen
+ * key is stored in the entity's `emoji` column (a plain string field).
  */
 export function IconPicker({
   value,
@@ -38,15 +57,13 @@ export function IconPicker({
 }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const touchY = useRef<number | null>(null);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const entries = Object.entries(ENTITY_ICONS) as [
-      EntityIconKey,
-      { icon: LucideIcon; label: string; keywords?: string },
-    ][];
-    if (!query) return entries;
-    return entries.filter(
+    if (!query) return ALL_ENTRIES;
+    return ALL_ENTRIES.filter(
       ([key, { label, keywords }]) =>
         key.includes(query) ||
         label.toLowerCase().includes(query) ||
@@ -56,10 +73,49 @@ export function IconPicker({
     );
   }, [search]);
 
+  const groups = useMemo(() => {
+    const byGroup = new Map<string, [EntityIconKey, IconEntry][]>();
+    for (const entry of ALL_ENTRIES) {
+      const group = entry[1].group;
+      const list = byGroup.get(group) ?? [];
+      list.push(entry);
+      byGroup.set(group, list);
+    }
+    return [...byGroup.entries()];
+  }, []);
+
   const close = () => {
     setOpen(false);
     setSearch("");
   };
+
+  const renderButton = ([key, { icon: Icon, label }]: [
+    EntityIconKey,
+    IconEntry,
+  ]) => {
+    const selected = value === key;
+    return (
+      <Button
+        key={key}
+        variant="ghost"
+        size="icon"
+        title={label}
+        aria-label={label}
+        className={cn(
+          "h-8 w-8 text-muted-foreground hover:bg-muted hover:text-foreground",
+          selected && "bg-muted text-foreground ring-1 ring-foreground/20",
+        )}
+        onClick={() => {
+          onChange(key);
+          close();
+        }}
+      >
+        <Icon className="size-4" strokeWidth={1.75} />
+      </Button>
+    );
+  };
+
+  const searching = search.trim().length > 0;
 
   return (
     <Popover
@@ -99,37 +155,47 @@ export function IconPicker({
             autoFocus
           />
         </div>
-        <div className="max-h-72 overflow-y-auto">
+        <div
+          ref={scrollRef}
+          className="max-h-72 overflow-y-auto"
+          onWheel={(e) => {
+            // Portaled content inside a modal dialog cannot scroll
+            // natively (the dialog scroll lock cancels it); scroll manually.
+            if (isScrollLocked() && scrollRef.current) {
+              const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+              scrollRef.current.scrollTop += delta;
+            }
+          }}
+          onTouchStart={(e) => {
+            touchY.current = e.touches[0]?.clientY ?? null;
+          }}
+          onTouchMove={(e) => {
+            if (!isScrollLocked() || !scrollRef.current) return;
+            const y = e.touches[0]?.clientY;
+            if (y == null || touchY.current == null) return;
+            scrollRef.current.scrollTop -= y - touchY.current;
+            touchY.current = y;
+          }}
+        >
           {filtered.length === 0 ? (
             <div className="px-2 py-6 text-center text-sm text-muted-foreground">
               No icons found
             </div>
-          ) : (
+          ) : searching ? (
             <div className="grid grid-cols-8 gap-1">
-              {filtered.map(([key, { icon: Icon, label }]) => {
-                const selected = value === key;
-                return (
-                  <Button
-                    key={key}
-                    variant="ghost"
-                    size="icon"
-                    title={label}
-                    aria-label={label}
-                    className={cn(
-                      "h-8 w-8 text-muted-foreground hover:bg-muted hover:text-foreground",
-                      selected &&
-                        "bg-muted text-foreground ring-1 ring-foreground/20",
-                    )}
-                    onClick={() => {
-                      onChange(key);
-                      close();
-                    }}
-                  >
-                    <Icon className="size-4" strokeWidth={1.75} />
-                  </Button>
-                );
-              })}
+              {filtered.map(renderButton)}
             </div>
+          ) : (
+            groups.map(([group, groupEntries]) => (
+              <div key={group} className="mb-2 last:mb-0">
+                <div className="sticky top-0 z-10 bg-popover px-1 py-1 text-xs font-medium text-muted-foreground">
+                  {group}
+                </div>
+                <div className="grid grid-cols-8 gap-1">
+                  {groupEntries.map(renderButton)}
+                </div>
+              </div>
+            ))
           )}
         </div>
         <div className="mt-2 flex items-center justify-between border-t pt-2">
