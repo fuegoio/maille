@@ -188,7 +188,8 @@ Source Serif 4 is the editorial voice inside the product: use it for static head
 - **Brand Display** (400, 2.25rem–4.5rem, lh 0.95–1, Source Serif 4): authentication and brand statements only.
 - **Headline** (400, 1.5rem, lh 1, Source Serif 4): authentication, static detail-section titles, and major analytical headings. Dialog headers and editable entity names remain Geist.
 - **Section** (400, 1.125rem, lh 1, Source Serif 4): summary-panel titles and static analytical section titles.
-- **Title** (600, 1.25rem, lh 1): task-oriented section headers and page subtitles (e.g. "New fund").
+- **Title** (600, 1.25rem, lh 1): task-oriented section headers and page subtitles (e.g. "New fund"), and dialog headers.
+- **Entity page title** (600, 1.5rem, lh 1, Geist): the editable name heading activity, movement, asset, investment and counterparty detail pages — the page's main information, so it carries the largest product-UI type. Editable names stay Geist, never serif.
 - **Body** (400, 0.9375rem, lh 1.5): primary reading size. Longest prose stays within 65–75ch.
 - **Label / table text** (400–500, 0.8125rem–0.875rem, lh 1): table rows, form labels, metadata — the workhorse register of the app. Table headers use `text-xs font-medium text-muted-foreground`.
 - **Amount** (500, 0.875rem, lh 1, monospace): every money figure, right-aligned, `whitespace-nowrap`.

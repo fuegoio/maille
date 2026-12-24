@@ -3,6 +3,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  // md:text-sm wins over a plain text-* override at desktop widths
+  // (variant utilities beat base ones in the cascade), so callers
+  // sizing an Input up must repeat the size with the md: variant too.
   return (
     <input
       type={type}

@@ -396,7 +396,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
                   value={movement.name}
                   onCommit={(name) => handleUpdateMovement({ name })}
                   placeholder="Movement name"
-                  className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-2xl font-semibold dark:bg-transparent"
+                  className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-3xl font-semibold md:text-3xl dark:bg-transparent"
                 />
                 <AmountInput
                   value={movement.amount}

@@ -449,7 +449,7 @@ export function InvestmentPage({ investmentId }: InvestmentPageProps) {
                       value={investment.name}
                       onCommit={(name) => handleUpdateInvestment({ name })}
                       placeholder="Investment name"
-                      className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-2xl font-semibold dark:bg-transparent"
+                      className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-3xl font-semibold md:text-3xl dark:bg-transparent"
                     />
                     <div
                       className="shrink-0 font-mono text-base leading-snug font-medium whitespace-nowrap tabular-nums"
