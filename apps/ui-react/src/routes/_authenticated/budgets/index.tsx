@@ -42,7 +42,7 @@ function BudgetsPage() {
       <LedgerHeaderStrip>
         <div>Budget</div>
         <div className="flex-1" />
-        <div className="hidden w-32 text-right sm:block">Allowance</div>
+        <div className="hidden w-32 text-right sm:block">Available</div>
         <div className="hidden w-32 text-right lg:block">Spent</div>
         <div className="w-32 text-right">Remaining</div>
       </LedgerHeaderStrip>

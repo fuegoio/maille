@@ -57,15 +57,15 @@ export const getAccountProportion = (
 ): number =>
   account.sharing.find((s) => s.sharedWith === userId)?.proportion ?? 1;
 
-/** A display name for a budget: its own name, else its target. */
+/** A display name for a budget: its own name, else its target. Category
+ *  marks are icons, not text — the name alone labels the target. */
 export const getBudgetLabel = (
   budget: BudgetDetails,
   categories: { id: string; name: string; emoji: string | null }[],
 ): string => {
   if (budget.name) return budget.name;
   const category = categories.find((c) => c.id === budget.target.category);
-  if (category)
-    return `${category.emoji ? `${category.emoji} ` : ""}${category.name}`;
+  if (category) return category.name;
   return BUDGET_TYPE_LABELS[budget.target.type];
 };
 
@@ -172,8 +172,10 @@ export const getBudgetStatus = (
   type: ActivityType,
 ): BudgetStatus => {
   const utilization = getUtilization(row);
-  // Exceeding a revenue target is the goal, not a failure.
-  if (utilization > 1 && type !== ActivityType.REVENUE) return "over";
+  // Exceeding a revenue target is the goal, not a failure: past the
+  // target the ring stays on the type color instead of warning.
+  if (type === ActivityType.REVENUE && utilization > 1) return "ok";
+  if (utilization > 1) return "over";
   if (utilization >= 0.8) return "near";
   return "ok";
 };

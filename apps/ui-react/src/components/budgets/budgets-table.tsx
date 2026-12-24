@@ -107,8 +107,12 @@ export function BudgetsTable() {
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {Math.round(utilization * 100)}% used · {row.spent} of{" "}
-                    {row.allowance + row.carriedOver + row.adjustments}
+                    {Math.round(utilization * 100)}% used ·{" "}
+                    {currencyFormatter.format(row.spent)} spent ·{" "}
+                    {currencyFormatter.format(
+                      row.allowance + row.carriedOver + row.adjustments,
+                    )}{" "}
+                    available
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -130,7 +134,9 @@ export function BudgetsTable() {
             {row && (
               <>
                 <div className="hidden w-32 text-right font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums sm:block">
-                  {currencyFormatter.format(row.allowance + row.carriedOver)}
+                  {currencyFormatter.format(
+                    row.allowance + row.carriedOver + row.adjustments,
+                  )}
                 </div>
                 <div className="hidden w-32 text-right font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums lg:block">
                   {currencyFormatter.format(row.spent)}

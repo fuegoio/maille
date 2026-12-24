@@ -5,6 +5,17 @@ import { useState } from "react";
 
 import type { BudgetDetails } from "@/stores/budgets";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -19,9 +30,12 @@ import {
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getGraphQLDate } from "@/lib/date";
 import { BUDGET_PERIOD_LABELS } from "@/logic/budgets";
 import {
@@ -74,12 +88,21 @@ export function BudgetSettingsDialog({
             ? "rolling"
             : "reset",
       );
+      setRollingWindow(
+        budget.carryoverWindow && budget.carryoverWindow > 1
+          ? budget.carryoverWindow
+          : 3,
+      );
       setStartDate(budget.startDate);
       setEndDate(budget.endDate);
     }
   };
 
+  const dateError =
+    endDate !== null && startDate !== null && endDate < startDate;
+
   const submit = () => {
+    if (dateError) return;
     const carryoverWindow =
       carryoverMode === "reset"
         ? 1
@@ -133,14 +156,17 @@ export function BudgetSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent
+        className="sm:max-w-2xl"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Budget settings</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <Field>
-            <FieldLabel>Name</FieldLabel>
+            <FieldLabel>Name (optional)</FieldLabel>
             <FieldContent>
               <Input
                 value={name}
@@ -154,42 +180,56 @@ export function BudgetSettingsDialog({
             <Field className="flex-1">
               <FieldLabel>Period</FieldLabel>
               <FieldContent>
-                <NativeSelect
+                <Select
                   value={period}
-                  onChange={(e) => setPeriod(e.target.value as typeof period)}
-                  className="w-full"
+                  onValueChange={(value) => setPeriod(value as typeof period)}
                 >
-                  {Object.entries(BUDGET_PERIOD_LABELS).map(
-                    ([value, label]) => (
-                      <NativeSelectOption key={value} value={value}>
-                        {label}
-                      </NativeSelectOption>
-                    ),
-                  )}
-                </NativeSelect>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(BUDGET_PERIOD_LABELS).map(
+                      ([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          <div className="text-sm font-medium">{label}</div>
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
               </FieldContent>
             </Field>
 
             <Field className="flex-1">
               <FieldLabel>Unspent allowance</FieldLabel>
               <FieldContent>
-                <NativeSelect
+                <Select
                   value={carryoverMode}
-                  onChange={(e) =>
-                    setCarryoverMode(e.target.value as typeof carryoverMode)
+                  onValueChange={(value) =>
+                    setCarryoverMode(value as typeof carryoverMode)
                   }
-                  className="w-full"
                 >
-                  <NativeSelectOption value="reset">
-                    Resets each period
-                  </NativeSelectOption>
-                  <NativeSelectOption value="rolling">
-                    Rolls over N periods
-                  </NativeSelectOption>
-                  <NativeSelectOption value="forever">
-                    Rolls over indefinitely
-                  </NativeSelectOption>
-                </NativeSelect>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="reset">
+                      <div className="text-sm font-medium">
+                        Resets each period
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="rolling">
+                      <div className="text-sm font-medium">
+                        Rolls over N periods
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="forever">
+                      <div className="text-sm font-medium">
+                        Rolls over indefinitely
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </FieldContent>
             </Field>
 
@@ -229,22 +269,49 @@ export function BudgetSettingsDialog({
                   className="w-full"
                   fromDate={startDate}
                 />
+                {dateError && (
+                  <p className="text-xs text-destructive">
+                    End date must be after start date
+                  </p>
+                )}
               </FieldContent>
             </Field>
           </div>
         </div>
 
         <DialogFooter className="sm:justify-between">
-          <Button type="button" variant="destructive" onClick={remove}>
-            Delete budget
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="destructive">
+                Delete budget
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete budget</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete this budget? Its amount steps,
+                  overrides and corrections go with it. This action cannot be
+                  undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={remove} variant="destructive">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <div className="flex gap-2">
             <DialogClose asChild>
               <Button type="button" variant="outline">
                 Cancel
               </Button>
             </DialogClose>
-            <Button onClick={submit}>Save</Button>
+            <Button onClick={submit} disabled={dateError}>
+              Save
+            </Button>
           </div>
         </DialogFooter>
       </DialogContent>

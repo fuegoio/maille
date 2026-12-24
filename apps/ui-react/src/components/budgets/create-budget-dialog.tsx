@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -27,16 +28,20 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getGraphQLDate } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import { BUDGET_PERIOD_LABELS, BUDGET_TYPE_LABELS } from "@/logic/budgets";
 import {
   addBudgetLevelMutation,
   createBudgetMutation,
 } from "@/mutations/budgets";
-import { useActivities } from "@/stores/activities";
+import { ACTIVITY_TYPES_COLOR, useActivities } from "@/stores/activities";
 import { useSync } from "@/stores/sync";
 
 const createBudgetSchema = z
@@ -76,8 +81,9 @@ export function CreateBudgetDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<CreateBudgetFormValues>({
     resolver: zodResolver(createBudgetSchema),
     defaultValues: {
@@ -206,13 +212,26 @@ export function CreateBudgetDialog({
                   name="type"
                   control={control}
                   render={({ field }) => (
-                    <NativeSelect {...field} className="w-full">
-                      {Object.values(ActivityTypes).map((type) => (
-                        <NativeSelectOption key={type} value={type}>
-                          {BUDGET_TYPE_LABELS[type]}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(ActivityTypes).map((type) => (
+                          <SelectItem key={type} value={type}>
+                            <div
+                              className={cn(
+                                "mr-2 h-3 w-3 shrink-0 rounded-full",
+                                ACTIVITY_TYPES_COLOR[type],
+                              )}
+                            />
+                            <div className="text-sm font-medium">
+                              {BUDGET_TYPE_LABELS[type]}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </FieldContent>
@@ -225,23 +244,31 @@ export function CreateBudgetDialog({
                   name="category"
                   control={control}
                   render={({ field }) => (
-                    <NativeSelect
-                      value={field.value ?? ""}
-                      onChange={(e) => field.onChange(e.target.value || null)}
-                      className="w-full"
+                    <Select
+                      value={field.value ?? "whole-type"}
+                      onValueChange={(value) =>
+                        field.onChange(value === "whole-type" ? null : value)
+                      }
                     >
-                      <NativeSelectOption value="">
-                        Whole type
-                      </NativeSelectOption>
-                      {categories.map((category) => (
-                        <NativeSelectOption
-                          key={category.id}
-                          value={category.id}
-                        >
-                          {category.emoji} {category.name}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="whole-type">
+                          <div className="text-sm font-medium">Whole type</div>
+                        </SelectItem>
+                        {categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            <EntityIcon
+                              value={category.emoji}
+                              color={category.color}
+                              className="mr-1"
+                            />
+                            <span>{category.name}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </FieldContent>
@@ -256,15 +283,20 @@ export function CreateBudgetDialog({
                   name="period"
                   control={control}
                   render={({ field }) => (
-                    <NativeSelect {...field} className="w-full">
-                      {Object.entries(BUDGET_PERIOD_LABELS).map(
-                        ([value, label]) => (
-                          <NativeSelectOption key={value} value={value}>
-                            {label}
-                          </NativeSelectOption>
-                        ),
-                      )}
-                    </NativeSelect>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(BUDGET_PERIOD_LABELS).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              <div className="text-sm font-medium">{label}</div>
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </FieldContent>
@@ -277,17 +309,28 @@ export function CreateBudgetDialog({
                   name="carryoverMode"
                   control={control}
                   render={({ field }) => (
-                    <NativeSelect {...field} className="w-full">
-                      <NativeSelectOption value="reset">
-                        Resets each period
-                      </NativeSelectOption>
-                      <NativeSelectOption value="rolling">
-                        Rolls over N periods
-                      </NativeSelectOption>
-                      <NativeSelectOption value="forever">
-                        Rolls over indefinitely
-                      </NativeSelectOption>
-                    </NativeSelect>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="reset">
+                          <div className="text-sm font-medium">
+                            Resets each period
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="rolling">
+                          <div className="text-sm font-medium">
+                            Rolls over N periods
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="forever">
+                          <div className="text-sm font-medium">
+                            Rolls over indefinitely
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </FieldContent>
@@ -326,9 +369,11 @@ export function CreateBudgetDialog({
                       value={field.value}
                       onChange={(date) => {
                         field.onChange(date);
-                        if (date) {
-                          const effectiveFrom = watch("effectiveFrom");
-                          if (!effectiveFrom) field.onChange(date);
+                        // Keep the first amount step aligned with the start
+                        // date until the user picks an effective date of
+                        // their own.
+                        if (date && !dirtyFields.effectiveFrom) {
+                          setValue("effectiveFrom", date);
                         }
                       }}
                       className="w-full"

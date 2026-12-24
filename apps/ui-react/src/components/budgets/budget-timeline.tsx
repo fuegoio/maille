@@ -1,7 +1,7 @@
 import type { BudgetOverride } from "@maille/core/budgets";
 
 import { addBudgetPeriods, startOfBudgetPeriod } from "@maille/core/budgets";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { BudgetDetails } from "@/stores/budgets";
@@ -240,9 +240,7 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button onClick={submitOverride}>
-              <Plus /> Set override
-            </Button>
+            <Button onClick={submitOverride}>Set override</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

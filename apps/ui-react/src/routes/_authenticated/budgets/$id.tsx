@@ -1,5 +1,3 @@
-import type { ActivityType } from "@maille/core/activities";
-
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Settings } from "lucide-react";
 
@@ -12,6 +10,7 @@ import {
   PageBreadcrumbs,
   usePageBreadcrumbs,
 } from "@/components/navigation/breadcrumbs";
+import { DeletedRedirect } from "@/components/shared/deleted-redirect";
 import { PageBar } from "@/components/shared/page-bars";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
@@ -27,7 +26,7 @@ import {
   useBudgetActivities,
 } from "@/logic/budgets";
 import { useActivities } from "@/stores/activities";
-import { useBudgets } from "@/stores/budgets";
+import { useBudgets, type BudgetDetails } from "@/stores/budgets";
 
 export const Route = createFileRoute("/_authenticated/budgets/$id")({
   component: BudgetPageRoute,
@@ -43,13 +42,16 @@ export const Route = createFileRoute("/_authenticated/budgets/$id")({
 function BudgetPageRoute() {
   const { budgetId } = Route.useLoaderData();
   const budget = useBudgets((state) => state.getBudgetById(budgetId));
+  if (!budget) {
+    return <DeletedRedirect target={{ to: "/budgets" }} />;
+  }
+  return <BudgetPage budget={budget} />;
+}
+
+function BudgetPage({ budget }: { budget: BudgetDetails }) {
   const categories = useActivities((state) => state.activityCategories);
   const budgetActivities = useBudgetActivities();
   const currencyFormatter = useCurrencyFormatter();
-
-  if (!budget) {
-    throw notFound();
-  }
 
   const label = getBudgetLabel(budget, categories);
   const row = computeCurrentRow(budget, budgetActivities);
@@ -71,8 +73,8 @@ function BudgetPageRoute() {
 
   const category = categories.find((c) => c.id === budget.target.category);
   const targetDescription = category
-    ? `${BUDGET_TYPE_LABELS[budget.target.type as ActivityType]} · ${category.emoji ?? ""} ${category.name}`
-    : BUDGET_TYPE_LABELS[budget.target.type as ActivityType];
+    ? `${BUDGET_TYPE_LABELS[budget.target.type]} · ${category.name}`
+    : BUDGET_TYPE_LABELS[budget.target.type];
 
   return (
     <SidebarInset className="min-w-0">
