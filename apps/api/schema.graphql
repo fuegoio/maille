@@ -43,6 +43,7 @@ type ActivityAmounts {
 }
 
 type ActivityCategory {
+  color: String
   emoji: String
   id: String!
   name: String!
@@ -306,7 +307,7 @@ type Mutation {
   applyTransactionTemplate(activityId: String!, amount: Float, templateId: String!): [Transaction!]!
   createAccount(id: String!, movements: Boolean, name: String!, startingBalance: Float, startingCashBalance: Float, type: String!): Account!
   createActivity(amount: Float, category: String, date: Date!, description: String, id: String!, movement: ActivityMovementInput, name: String!, project: String, subcategory: String, templateId: String, transactions: [TransactionInput!]): Activity!
-  createActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
+  createActivityCategory(color: String, emoji: String, id: String!, name: String!): ActivityCategory!
   createActivitySubCategory(category: String!, emoji: String, id: String!, name: String!): ActivitySubCategory!
   createAsset(account: String!, description: String, id: String!, location: String, name: String!): Asset!
   createAssetDepreciation(asset: String!, basis: Float!, category: String, expenseAccount: String!, id: String!, method: String!, months: Int!, startMonth: Date!, subcategory: String): AssetDepreciation!
@@ -348,7 +349,7 @@ type Mutation {
   shareActivity(id: String!, userId: String!): [ActivitySharing!]!
   updateAccount(id: String!, movements: Boolean, name: String, startingBalance: Float, startingCashBalance: Float): Account!
   updateActivity(category: String, date: Date, description: String, id: String!, name: String, project: String, subcategory: String): Activity!
-  updateActivityCategory(emoji: String, id: String!, name: String!): ActivityCategory!
+  updateActivityCategory(color: String, emoji: String, id: String!, name: String!): ActivityCategory!
   updateActivitySubCategory(emoji: String, id: String!, name: String!): ActivitySubCategory!
   updateAsset(account: String, description: String, id: String!, location: String, name: String): Asset!
   updateAssetDepreciation(basis: Float, category: String, expenseAccount: String, id: String!, months: Int, startMonth: Date, subcategory: String): AssetDepreciation!

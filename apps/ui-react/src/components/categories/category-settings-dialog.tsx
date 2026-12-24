@@ -46,6 +46,7 @@ import {
 const updateCategorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   emoji: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
 });
 
 type UpdateCategoryFormValues = z.infer<typeof updateCategorySchema>;
@@ -66,14 +67,19 @@ export function CategorySettingsDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<UpdateCategoryFormValues>({
     resolver: zodResolver(updateCategorySchema),
     defaultValues: {
       name: category.name,
       emoji: category.emoji,
+      color: category.color,
     },
   });
+
+  const color = watch("color");
 
   const onSubmit = async (data: UpdateCategoryFormValues) => {
     mutate({
@@ -83,11 +89,13 @@ export function CategorySettingsDialog({
         id: category.id,
         name: data.name,
         emoji: data.emoji,
+        color: data.color ?? null,
       },
       rollbackData: {
         id: category.id,
         name: category.name,
         emoji: category.emoji,
+        color: category.color,
       },
       events: [
         {
@@ -96,6 +104,7 @@ export function CategorySettingsDialog({
             id: category.id,
             name: data.name,
             emoji: data.emoji,
+            color: data.color ?? null,
           },
         },
       ],
@@ -182,6 +191,8 @@ export function CategorySettingsDialog({
                   <IconPicker
                     value={field.value || null}
                     onChange={field.onChange}
+                    color={color ?? null}
+                    onColorChange={(next) => setValue("color", next)}
                   />
                 )}
               />

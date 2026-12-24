@@ -27,6 +27,7 @@ import { useSync } from "@/stores/sync";
 const createCategorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   emoji: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
 });
 
 type CreateCategoryFormValues = z.infer<typeof createCategorySchema>;
@@ -54,14 +55,18 @@ export function CreateCategoryDialog({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateCategoryFormValues>({
     resolver: zodResolver(createCategorySchema),
     defaultValues: {
       name: initialName,
       emoji: null,
+      color: null,
     },
   });
+
+  const color = watch("color");
 
   // Update form values when props change
   useEffect(() => {
@@ -74,6 +79,7 @@ export function CreateCategoryDialog({
         id: crypto.randomUUID(),
         name: data.name,
         emoji: data.emoji || null,
+        color: data.color ?? null,
       };
 
       mutate({
@@ -132,6 +138,8 @@ export function CreateCategoryDialog({
                 <IconPicker
                   value={field.value || null}
                   onChange={field.onChange}
+                  color={color ?? null}
+                  onColorChange={(next) => setValue("color", next)}
                 />
               )}
             />

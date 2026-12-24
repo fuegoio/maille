@@ -194,7 +194,9 @@ export function useActivitiesEntityActions(
           ...categories.map((category) => ({
             value: `category-${category.id}`,
             label: category.name,
-            icon: category.emoji ? <EntityIcon value={category.emoji} /> : null,
+            icon: category.emoji ? (
+              <EntityIcon value={category.emoji} color={category.color} />
+            ) : null,
             action: () => {
               updateActivities({ category: category.id, subcategory: null });
               clearAndComplete();

@@ -16,7 +16,7 @@ export function CategoryLabel({ categoryId }: { categoryId: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <EntityIcon value={category.emoji} />
+      <EntityIcon value={category.emoji} color={category.color} />
       <div className="text-sm font-medium">{category.name}</div>
     </div>
   );
