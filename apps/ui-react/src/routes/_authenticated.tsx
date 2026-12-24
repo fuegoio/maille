@@ -26,11 +26,11 @@ export const Route = createFileRoute("/_authenticated")({
 
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
-        <p className="text-4xl font-bold text-foreground">Error</p>
-        <p className="mt-2 text-muted-foreground">
+        <p className="font-serif text-3xl leading-none font-normal">Error</p>
+        <p className="mt-3 text-sm text-muted-foreground">
           An error occurred while loading the page.
         </p>
-        <Button className="mt-8" variant="secondary" onClick={reload}>
+        <Button className="mt-6" variant="secondary" onClick={reload}>
           Reload
         </Button>
       </div>
