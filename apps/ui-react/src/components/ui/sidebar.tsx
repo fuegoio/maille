@@ -397,6 +397,10 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        // The rail spans the full window height while the inset main container
+        // starts 8px in (m-2/p-2); fade the hover/drag line so it never appears
+        // above or below the container, emerging and dissolving at its edges.
+        "[mask-image:linear-gradient(to_bottom,transparent_0,transparent_8px,black_24px,black_calc(100%_-_24px),transparent_calc(100%_-_8px),transparent_100%)]",
         isDragging && "after:bg-sidebar-border",
         className,
       )}
