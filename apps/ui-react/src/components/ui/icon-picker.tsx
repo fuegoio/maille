@@ -25,9 +25,9 @@ interface IconPickerProps {
   onChange: (icon: string | null) => void;
   placeholder?: string;
   className?: string;
-  /** Category icon tint; when onColorChange is set, a bordered row of
-   *  color circles sits above the icon grid. Null keeps the mark
-   *  monochrome. */
+  /** Category icon tint; when onColorChange is set, a full-width row of
+   *  color circles sits above the icon grid and tints it live. Null (the
+   *  grey circle) keeps the mark monochrome. */
   color?: string | null;
   onColorChange?: (color: string | null) => void;
 }
@@ -119,12 +119,91 @@ export function IconPicker({
           close();
         }}
       >
-        <Icon className="size-4" strokeWidth={1.75} />
+        <Icon
+          className="size-4"
+          strokeWidth={1.75}
+          style={color ? { color } : undefined}
+        />
       </Button>
     );
   };
 
   const searching = search.trim().length > 0;
+
+  const body = (
+    <>
+      <div className="relative mb-2">
+        <Search className="absolute top-2 left-2 size-4 text-muted-foreground" />
+        <Input
+          type="text"
+          placeholder="Search icons..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 pl-8 text-sm"
+          autoFocus
+        />
+      </div>
+      <div
+        ref={scrollRef}
+        className="max-h-72 overflow-y-auto"
+        onWheel={(e) => {
+          // Portaled content inside a modal dialog cannot scroll
+          // natively (the dialog scroll lock cancels it); scroll manually.
+          if (isScrollLocked() && scrollRef.current) {
+            const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+            scrollRef.current.scrollTop += delta;
+          }
+        }}
+        onTouchStart={(e) => {
+          touchY.current = e.touches[0]?.clientY ?? null;
+        }}
+        onTouchMove={(e) => {
+          if (!isScrollLocked() || !scrollRef.current) return;
+          const y = e.touches[0]?.clientY;
+          if (y == null || touchY.current == null) return;
+          scrollRef.current.scrollTop -= y - touchY.current;
+          touchY.current = y;
+        }}
+      >
+        {filtered.length === 0 ? (
+          <div className="px-2 py-6 text-center text-sm text-muted-foreground">
+            No icons found
+          </div>
+        ) : searching ? (
+          <div className="grid grid-cols-8 gap-1">
+            {filtered.map(renderButton)}
+          </div>
+        ) : (
+          groups.map(([group, groupEntries]) => (
+            <div key={group} className="mb-2 last:mb-0">
+              <div className="sticky top-0 z-10 bg-popover px-1 py-1 text-xs font-medium text-muted-foreground">
+                {group}
+              </div>
+              <div className="grid grid-cols-8 gap-1">
+                {groupEntries.map(renderButton)}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between border-t pt-2">
+        <span className="text-xs text-muted-foreground">
+          {filtered.length} icons
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            onChange(null);
+            close();
+          }}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          Clear
+        </Button>
+      </div>
+    </>
+  );
 
   return (
     <Popover
@@ -153,9 +232,25 @@ export function IconPicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2">
+      <PopoverContent className={cn("w-72 p-2", onColorChange && "gap-0 p-0")}>
         {onColorChange && (
-          <div className="mb-2 flex items-center justify-between rounded-md border p-2">
+          <div className="flex items-center justify-between border-b px-3 py-2.5">
+            <button
+              type="button"
+              title="Grey"
+              aria-label="Grey"
+              aria-pressed={!color}
+              onClick={() => onColorChange(null)}
+              className={cn(
+                "flex size-6 items-center justify-center rounded-full bg-muted-foreground transition-transform hover:scale-110",
+                !color &&
+                  "ring-2 ring-foreground/30 ring-offset-1 ring-offset-popover",
+              )}
+            >
+              {!color && (
+                <Check className="size-3.5 text-popover" strokeWidth={2.5} />
+              )}
+            </button>
             {CATEGORY_COLORS.map((swatch) => {
               const selected = color === swatch;
               return (
@@ -165,7 +260,7 @@ export function IconPicker({
                   title={CATEGORY_COLOR_NAMES[swatch]}
                   aria-label={`${CATEGORY_COLOR_NAMES[swatch]}${selected ? ", selected" : ""}`}
                   aria-pressed={selected}
-                  onClick={() => onColorChange(selected ? null : swatch)}
+                  onClick={() => onColorChange(swatch)}
                   className={cn(
                     "flex size-6 items-center justify-center rounded-full transition-transform hover:scale-110",
                     selected &&
@@ -185,76 +280,7 @@ export function IconPicker({
             })}
           </div>
         )}
-        <div className="relative mb-2">
-          <Search className="absolute top-2 left-2 size-4 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search icons..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-8 pl-8 text-sm"
-            autoFocus
-          />
-        </div>
-        <div
-          ref={scrollRef}
-          className="max-h-72 overflow-y-auto"
-          onWheel={(e) => {
-            // Portaled content inside a modal dialog cannot scroll
-            // natively (the dialog scroll lock cancels it); scroll manually.
-            if (isScrollLocked() && scrollRef.current) {
-              const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-              scrollRef.current.scrollTop += delta;
-            }
-          }}
-          onTouchStart={(e) => {
-            touchY.current = e.touches[0]?.clientY ?? null;
-          }}
-          onTouchMove={(e) => {
-            if (!isScrollLocked() || !scrollRef.current) return;
-            const y = e.touches[0]?.clientY;
-            if (y == null || touchY.current == null) return;
-            scrollRef.current.scrollTop -= y - touchY.current;
-            touchY.current = y;
-          }}
-        >
-          {filtered.length === 0 ? (
-            <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-              No icons found
-            </div>
-          ) : searching ? (
-            <div className="grid grid-cols-8 gap-1">
-              {filtered.map(renderButton)}
-            </div>
-          ) : (
-            groups.map(([group, groupEntries]) => (
-              <div key={group} className="mb-2 last:mb-0">
-                <div className="sticky top-0 z-10 bg-popover px-1 py-1 text-xs font-medium text-muted-foreground">
-                  {group}
-                </div>
-                <div className="grid grid-cols-8 gap-1">
-                  {groupEntries.map(renderButton)}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-        <div className="mt-2 flex items-center justify-between border-t pt-2">
-          <span className="text-xs text-muted-foreground">
-            {filtered.length} icons
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onChange(null);
-              close();
-            }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            Clear
-          </Button>
-        </div>
+        {onColorChange ? <div className="p-2">{body}</div> : body}
       </PopoverContent>
     </Popover>
   );
