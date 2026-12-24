@@ -44,10 +44,10 @@ function ProjectsPage() {
       <LedgerHeaderStrip>
         <div>Project</div>
         <div className="flex-1" />
-        <div className="hidden w-32 text-right lg:block">Activities</div>
-        <div className="hidden w-32 text-right sm:block">Revenue</div>
-        <div className="hidden w-32 text-right lg:block">Investment</div>
-        <div className="w-32 text-right">Expenses</div>
+        <div className="mr-4 hidden w-32 text-right lg:block">Activities</div>
+        <div className="mr-4 hidden w-32 text-right sm:block">Revenue</div>
+        <div className="mr-4 hidden w-32 text-right lg:block">Investment</div>
+        <div className="mr-4 w-32 text-right">Expenses</div>
         <div className="hidden w-32 text-right lg:block">Neutral</div>
       </LedgerHeaderStrip>
 

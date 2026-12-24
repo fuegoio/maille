@@ -114,7 +114,7 @@ export function AccountsOverview() {
                   {ACCOUNT_TYPES_NAME[group.type]}
                 </span>
                 <span className="flex-1" />
-                <span className="font-mono text-sm tabular-nums">
+                <span className="font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(group.total)}
                 </span>
               </div>
@@ -132,7 +132,7 @@ export function AccountsOverview() {
                 >
                   <span className="min-w-0 truncate">{account.name}</span>
                   <span className="flex-1" />
-                  <span className="font-mono text-sm font-medium tabular-nums">
+                  <span className="font-mono text-sm font-medium whitespace-nowrap tabular-nums">
                     {currencyFormatter.format(balance)}
                   </span>
                 </Link>

@@ -1,12 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   ledgerAmountClassName,
   ledgerHeaderClassName,
   ledgerRowClassName,
 } from "@/components/shared/ledger-table";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
 
@@ -70,16 +72,18 @@ export function SubcategoriesTable({ categoryId }: { categoryId: string }) {
           )}
         >
           <div className="flex items-center gap-2">
-            {subcategory.emoji && (
-              <span className="text-sm">{subcategory.emoji}</span>
-            )}
+            <EntityIcon value={subcategory.emoji} />
             <div className="text-sm font-medium whitespace-nowrap">
               {subcategory.name}
             </div>
           </div>
 
           <Badge className="ml-4" variant="outline">
-            {getNumberOfActivities(subcategory.id)} activities
+            {pluralize(
+              getNumberOfActivities(subcategory.id),
+              "activity",
+              "activities",
+            )}
           </Badge>
 
           <div className="flex-1" />

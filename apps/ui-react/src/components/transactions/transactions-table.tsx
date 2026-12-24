@@ -2,6 +2,7 @@ import type { ViewConfig as CustomViewConfig } from "@maille/core/views";
 
 import { verifyTransactionFilter } from "@maille/core/views";
 import {
+  ArrowRightLeft,
   CircleCheck,
   CircleDashed,
   CircleDotDashed,
@@ -23,6 +24,13 @@ import { TableGroupHeader } from "@/components/shared/table-group-header";
 import { VirtualLedgerRows } from "@/components/shared/virtual-ledger-rows";
 import { TransactionsFilters } from "@/components/transactions/filters/transactions-filters";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useGroupedRows } from "@/hooks/use-grouped-rows";
 import { useScrollRestoration } from "@/hooks/use-scroll-restoration";
@@ -169,16 +177,6 @@ export function TransactionsTable({
     clearSelectedTransactions,
   );
 
-  if (transactionsFiltered.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center overflow-hidden">
-        <div className="text-sm text-muted-foreground">
-          No transaction found.
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {config !== undefined && onConfigChange !== undefined && (
@@ -188,81 +186,99 @@ export function TransactionsTable({
         />
       )}
 
-      <div className="flex flex-1 flex-col overflow-y-auto">
-        <ScrollArea className="flex-1" viewportRef={scrollRef}>
-          <VirtualLedgerRows
-            items={items}
-            scrollRef={scrollRef}
-            focusedId={focusedId}
-            renderItem={(item) =>
-              item.itemType === "group" ? (
-                <TableGroupHeader
-                  id={item.id}
-                  folded={isFolded(item.id)}
-                  onToggle={toggleGroup}
-                  label={item.label}
-                  shortLabel={item.shortLabel}
-                  calendar={item.calendar}
-                  marker={item.marker}
-                  parent={item.parent}
-                  count={item.rows.length}
-                >
-                  {view.fields.includes("amount") && (
-                    <AmountPairsValue
-                      pairs={(["in", "out"] as const).map((direction) => ({
-                        dot: direction === "in" ? "bg-green-400" : "bg-red-400",
-                        amount: item.rows
-                          .filter((row) => row.direction === direction)
-                          .reduce((sum, row) => sum + row.amount, 0),
-                      }))}
-                      className="text-sm"
-                    />
-                  )}
-                </TableGroupHeader>
-              ) : (
-                <EntityContextMenu
-                  actions={entityActions}
-                  onActionComplete={clearSelectedTransactions}
-                >
-                  <div
-                    ref={registerRow(item.id)}
-                    onClick={(event) => {
-                      if (event.defaultPrevented || event.button !== 0) return;
-                      if (
-                        event.metaKey ||
-                        event.ctrlKey ||
-                        event.shiftKey ||
-                        event.altKey
-                      )
-                        return;
-                      // The activity name is its own link (and keeps
-                      // modifier-clicks for the browser)
-                      if ((event.target as HTMLElement).closest("a")) return;
-                      openTransaction(item.id);
-                    }}
-                    onContextMenu={() => {
-                      if (!selectedTransactions.includes(item.id)) {
-                        selectOnlyTransaction(item.id);
-                      }
-                    }}
+      {transactionsFiltered.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ArrowRightLeft />
+            </EmptyMedia>
+            <EmptyTitle>No transaction found</EmptyTitle>
+            <EmptyDescription>
+              Try adjusting the filters or recording a new activity.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="flex flex-1 flex-col overflow-y-auto">
+          <ScrollArea className="flex-1" viewportRef={scrollRef}>
+            <VirtualLedgerRows
+              items={items}
+              scrollRef={scrollRef}
+              focusedId={focusedId}
+              renderItem={(item) =>
+                item.itemType === "group" ? (
+                  <TableGroupHeader
+                    id={item.id}
+                    folded={isFolded(item.id)}
+                    onToggle={toggleGroup}
+                    label={item.label}
+                    shortLabel={item.shortLabel}
+                    calendar={item.calendar}
+                    marker={item.marker}
+                    parent={item.parent}
+                    count={item.rows.length}
                   >
-                    <TransactionLine
-                      transaction={item}
-                      fields={view.fields}
-                      fullDate={fullDate ?? view.grouping !== "period"}
-                      checked={selectedTransactions.includes(item.id)}
-                      outlineSides={rowOutlines.get(item.id)}
-                      onCheckedChange={(event) =>
-                        toggleTransaction(item.id, event)
-                      }
-                    />
-                  </div>
-                </EntityContextMenu>
-              )
-            }
-          />
-        </ScrollArea>
-      </div>
+                    {view.fields.includes("amount") && (
+                      <AmountPairsValue
+                        pairs={(["in", "out"] as const).map((direction) => ({
+                          dot:
+                            direction === "in"
+                              ? "bg-activity-revenue"
+                              : "bg-activity-expense",
+                          amount: item.rows
+                            .filter((row) => row.direction === direction)
+                            .reduce((sum, row) => sum + row.amount, 0),
+                        }))}
+                        className="text-sm"
+                      />
+                    )}
+                  </TableGroupHeader>
+                ) : (
+                  <EntityContextMenu
+                    actions={entityActions}
+                    onActionComplete={clearSelectedTransactions}
+                  >
+                    <div
+                      ref={registerRow(item.id)}
+                      onClick={(event) => {
+                        if (event.defaultPrevented || event.button !== 0)
+                          return;
+                        if (
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        )
+                          return;
+                        // The activity name is its own link (and keeps
+                        // modifier-clicks for the browser)
+                        if ((event.target as HTMLElement).closest("a")) return;
+                        openTransaction(item.id);
+                      }}
+                      onContextMenu={() => {
+                        if (!selectedTransactions.includes(item.id)) {
+                          selectOnlyTransaction(item.id);
+                        }
+                      }}
+                    >
+                      <TransactionLine
+                        transaction={item}
+                        fields={view.fields}
+                        fullDate={fullDate ?? view.grouping !== "period"}
+                        checked={selectedTransactions.includes(item.id)}
+                        outlineSides={rowOutlines.get(item.id)}
+                        onCheckedChange={(event) =>
+                          toggleTransaction(item.id, event)
+                        }
+                      />
+                    </div>
+                  </EntityContextMenu>
+                )
+              }
+            />
+          </ScrollArea>
+        </div>
+      )}
 
       <TransactionsSelection
         filter={filter}
@@ -302,10 +318,10 @@ function TransactionLine({
   const amount =
     transaction.direction === "out" ? -transaction.amount : transaction.amount;
   const amountDot = isInflow
-    ? "bg-green-400"
+    ? "bg-activity-revenue"
     : transaction.direction === "zero"
       ? "bg-muted-foreground/40"
-      : "bg-red-400";
+      : "bg-activity-expense";
 
   const getStatusIcon = () => {
     if (transaction.activity.status === "scheduled") {

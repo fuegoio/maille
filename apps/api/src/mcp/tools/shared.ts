@@ -59,3 +59,6 @@ export const ASSET_VALUATION = `id asset date value`;
 export const ASSET_DEPRECIATION = `id asset basis method months startMonth category subcategory expenseAccount`;
 export const INVESTMENT = `id name symbol description account initialQuantity initialPrice`;
 export const INVESTMENT_PRICE = `id investment date price`;
+export const TRANSACTION_TEMPLATE = `id name createdAt updatedAt
+  transactions { amount fromAccount toAccount fromAsset toAsset fromCounterparty toCounterparty fromInvestment toInvestment fromQuantity toQuantity
+    fundMoves { id fromFund toFund amount note } }`;

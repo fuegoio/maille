@@ -75,3 +75,28 @@
     animation: none;
   }
 }
+
+/* Detached summary panel: the panel portals to the body and fixes to
+   the right edge of the window, outside the inset card. The card makes
+   room for it here, keyed on the hidden marker the panel renders in
+   place. Unlayered on purpose — unlayered styles win over the inset
+   variant's margin utilities in the cascade. On narrow viewports the
+   panel overlays the content full-width, so the card's extra margin
+   hides behind it. */
+[data-slot="sidebar-inset"]:has(
+  [data-slot="summary-panel-marker"][data-state="open"][data-width="md"]
+) {
+  margin-right: calc(26rem + 1.25rem);
+}
+
+[data-slot="sidebar-inset"]:has(
+  [data-slot="summary-panel-marker"][data-state="open"][data-width="lg"]
+) {
+  margin-right: calc(32rem + 1.25rem);
+}
+
+[data-slot="sidebar-inset"]:has(
+  [data-slot="summary-panel-marker"][data-state="closed"]
+) {
+  margin-right: calc(2.25rem + 1.25rem);
+}

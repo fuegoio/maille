@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { startOfDay } from "date-fns";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   ledgerHeaderClassName,
   ledgerRowClassName,
@@ -90,7 +91,7 @@ export function CategoryBreakdown({ range }: { range: HomeDateRange }) {
           {rows.map((row) => {
             const body = (
               <>
-                {row.emoji && <span aria-hidden>{row.emoji}</span>}
+                <EntityIcon value={row.emoji} />
                 <span className="min-w-0 truncate">{row.name}</span>
                 <span className="flex-1" />
                 <span className="font-mono text-sm font-medium tabular-nums">

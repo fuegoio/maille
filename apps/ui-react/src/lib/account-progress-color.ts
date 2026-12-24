@@ -1,14 +1,17 @@
 import { AccountType } from "@maille/core/accounts";
 import Color from "colorjs.io";
 
-const BASE_COLORS = {
-  [AccountType.BANK_ACCOUNT]: "#818cf8",
-  [AccountType.INVESTMENT_ACCOUNT]: "#fb923c",
-  [AccountType.CASH]: "#a1a1aa",
-  [AccountType.LIABILITIES]: "#38bdf8",
-  [AccountType.EXPENSE]: "#fca5a5",
-  [AccountType.REVENUE]: "#4ade80",
-  [AccountType.ASSETS]: "#a78bfa",
+import { tokenColor } from "./token-color";
+
+// Canonical tokens, mirroring ACCOUNT_TYPES_COLOR in stores/accounts.ts.
+const BASE_COLOR_TOKENS = {
+  [AccountType.BANK_ACCOUNT]: "--account-bank",
+  [AccountType.INVESTMENT_ACCOUNT]: "--activity-investment",
+  [AccountType.CASH]: "--account-cash",
+  [AccountType.LIABILITIES]: "--account-liabilities",
+  [AccountType.EXPENSE]: "--activity-expense",
+  [AccountType.REVENUE]: "--activity-revenue",
+  [AccountType.ASSETS]: "--account-assets",
 };
 
 /**
@@ -21,7 +24,7 @@ export function getAccountTypeShadeColor(
   index: number,
   count: number,
 ): Color {
-  const color = new Color(BASE_COLORS[accountType]);
+  const color = tokenColor(BASE_COLOR_TOKENS[accountType]);
   color.lch.l = 70 + (index / count) * -30;
   return color;
 }

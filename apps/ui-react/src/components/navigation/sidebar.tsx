@@ -8,6 +8,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarRail,
 } from "@/components/ui/sidebar";
 import {
   AccountIcon,
@@ -129,7 +130,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             className="flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-sidebar-foreground group-data-[collapsible=icon]:justify-center"
             aria-label="Maille dashboard"
           >
-            <Logo className="h-4 w-7 shrink-0 text-sidebar-primary" />
+            <Logo className="h-4 w-7 shrink-0 text-muted-foreground" />
             <span className="font-serif text-xl leading-none tracking-[-0.01em] group-data-[collapsible=icon]:hidden">
               Maille
             </span>
@@ -151,6 +152,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           onClose={() => setCalculatorOpen(false)}
         />
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }

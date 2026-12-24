@@ -79,7 +79,9 @@ export function PageBreadcrumbs({
                   asChild
                   // The current crumb keeps its foreground color and gains
                   // weight so it still reads as "you are here", but is
-                  // clickable like every other step.
+                  // clickable like every other step. No persistent
+                  // background — the chip appears on hover only, like every
+                  // other crumb.
                   className={
                     isCurrent ? "font-medium text-foreground" : undefined
                   }

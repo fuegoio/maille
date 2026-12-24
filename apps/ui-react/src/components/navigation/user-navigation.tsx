@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useSync } from "@/stores/sync";
 
 import { Contacts } from "../contacts/contacts";
-import { SettingsDialog } from "../settings-dialog";
+import { SettingsLink } from "../settings-link";
 import { Badge } from "../ui/badge";
 import { ThemeSwitcher } from "./theme-switcher";
 
@@ -118,7 +118,7 @@ export function UserNavigation({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <Contacts />
-            <SettingsDialog />
+            <SettingsLink />
             <DropdownMenuSeparator />
             <ThemeSwitcher />
             <DropdownMenuItem className="gap-2 px-3" onClick={logout}>

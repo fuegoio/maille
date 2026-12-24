@@ -16,13 +16,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { EmojiPicker } from "@/components/ui/emoji-picker";
 import {
   Field,
   FieldContent,
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
+import { IconPicker } from "@/components/ui/icon-picker";
 import { Input } from "@/components/ui/input";
 import {
   updateActivitySubCategoryMutation,
@@ -164,13 +164,13 @@ export function SubcategorySettingsDialog({
           </Field>
 
           <Field>
-            <FieldLabel>Emoji</FieldLabel>
+            <FieldLabel>Icon</FieldLabel>
             <FieldContent>
               <Controller
                 name="emoji"
                 control={control}
                 render={({ field }) => (
-                  <EmojiPicker
+                  <IconPicker
                     value={field.value || null}
                     onChange={field.onChange}
                   />

@@ -50,7 +50,12 @@ function BreadcrumbLink({
   return (
     <Comp
       data-slot="breadcrumb-link"
-      className={cn("transition-colors hover:text-foreground", className)}
+      // Ghost-button treatment: rounded chip that gains a muted background
+      // on hover, like the app's ghost buttons.
+      className={cn(
+        "rounded-md px-1.5 py-0.5 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 dark:hover:bg-muted/50",
+        className,
+      )}
       {...props}
     />
   );

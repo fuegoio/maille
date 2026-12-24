@@ -1,3 +1,4 @@
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   Select,
   SelectContent,
@@ -34,7 +35,7 @@ export function ProjectSelect({ value, onValueChange }: ProjectSelectProps) {
         {allProjects.map((project) => (
           <SelectItem key={project.id || "clear"} value={project.id || "clear"}>
             <div className="flex items-center">
-              {project.emoji && <span className="w-6">{project.emoji}</span>}
+              <EntityIcon value={project.emoji} className="mr-1.5" />
               <span>{project.name}</span>
             </div>
           </SelectItem>

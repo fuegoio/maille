@@ -23,10 +23,13 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_STORAGE_KEY = "sidebar_state";
-const SIDEBAR_WIDTH = "16rem";
+const SIDEBAR_WIDTH_STORAGE_KEY = "sidebar_width";
 const SIDEBAR_WIDTH_MOBILE = "16rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+const SIDEBAR_MIN_WIDTH = 180;
+const SIDEBAR_MAX_WIDTH = 480;
+const SIDEBAR_DEFAULT_WIDTH = 256;
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -36,6 +39,8 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  width: number;
+  setWidth: (width: number) => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -64,6 +69,38 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
+
+  const [width, setWidthState] = React.useState(() => {
+    try {
+      const storedWidth = localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+      if (storedWidth !== null) {
+        const parsed = JSON.parse(storedWidth);
+        if (
+          typeof parsed === "number" &&
+          parsed >= SIDEBAR_MIN_WIDTH &&
+          parsed <= SIDEBAR_MAX_WIDTH
+        ) {
+          return parsed;
+        }
+      }
+    } catch (error) {
+      console.error("Failed to read sidebar width from localStorage:", error);
+    }
+    return SIDEBAR_DEFAULT_WIDTH;
+  });
+
+  const setWidth = React.useCallback((newWidth: number) => {
+    const clamped = Math.min(
+      SIDEBAR_MAX_WIDTH,
+      Math.max(SIDEBAR_MIN_WIDTH, newWidth),
+    );
+    setWidthState(clamped);
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, JSON.stringify(clamped));
+    } catch (error) {
+      console.error("Failed to write sidebar width to localStorage:", error);
+    }
+  }, []);
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -131,8 +168,20 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
+      setWidth,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      width,
+      setWidth,
+    ],
   );
 
   return (
@@ -141,7 +190,7 @@ function SidebarProvider({
         data-slot="sidebar-wrapper"
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width": `${width}px`,
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
             ...style,
           } as React.CSSProperties
@@ -265,7 +314,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state } = useSidebar();
 
   return (
     <Button
@@ -273,7 +322,15 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn("group", className)}
+      // Mobile always needs the trigger (the sheet has no rail). On desktop
+      // the rail closes an open sidebar, so the trigger is the reopen
+      // affordance: hidden while expanded, shown while collapsed. State
+      // initializes synchronously from localStorage, so there is no flash.
+      className={cn(
+        "group md:hidden",
+        state === "collapsed" && "md:flex",
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -287,7 +344,51 @@ function SidebarTrigger({
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, setWidth, width, state } = useSidebar();
+  const [isDragging, setIsDragging] = React.useState(false);
+  const dragStartX = React.useRef(0);
+  const dragStartWidth = React.useRef(0);
+  const hasMoved = React.useRef(false);
+
+  const handleMouseDown = React.useCallback(
+    (e: React.MouseEvent) => {
+      if (state === "collapsed") return;
+      e.preventDefault();
+      setIsDragging(true);
+      dragStartX.current = e.clientX;
+      dragStartWidth.current = width;
+      hasMoved.current = false;
+    },
+    [state, width],
+  );
+
+  React.useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const delta = e.clientX - dragStartX.current;
+      if (Math.abs(delta) > 3) {
+        hasMoved.current = true;
+      }
+      if (hasMoved.current) {
+        setWidth(dragStartWidth.current + delta);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+      if (!hasMoved.current) {
+        toggleSidebar();
+      }
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isDragging, setWidth, toggleSidebar]);
 
   return (
     <button
@@ -295,15 +396,20 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       data-slot="sidebar-rail"
       aria-label="Toggle Sidebar"
       tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      onMouseDown={handleMouseDown}
+      title="Drag to resize, click to toggle"
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
+        "in-data-[side=left]:cursor-col-resize in-data-[side=right]:cursor-col-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        // The rail spans the full window height while the inset main container
+        // starts 8px in (m-2/p-2); fade the hover/drag line so it never appears
+        // above or below the container, dissolving gradually at its edges.
+        "[mask-image:linear-gradient(to_bottom,transparent_0,transparent_8px,black_64px,black_calc(100%_-_64px),transparent_calc(100%_-_8px),transparent_100%)]",
+        isDragging && "after:bg-sidebar-border",
         className,
       )}
       {...props}
@@ -316,7 +422,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden border bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-lg md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 [&>div:first-child>header:first-child]:bg-card [&>header:first-child]:bg-card",
+        "relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden transition-[margin-right] duration-150 ease-out motion-reduce:transition-none md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-lg md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:bg-card md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className,
       )}
       {...props}

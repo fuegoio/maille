@@ -12,15 +12,6 @@ export function AuthLayout({ title, description, children }: AuthLayoutProps) {
   return (
     <main className="grid min-h-full bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(26rem,0.85fr)]">
       <section className="relative hidden overflow-hidden border-r bg-primary text-primary-foreground lg:flex lg:flex-col">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-15"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-
         <div className="relative flex h-16 items-center gap-3 border-b border-primary-foreground/20 px-8 xl:px-12">
           <Logo className="h-5 w-8 text-primary-foreground" />
           <span className="font-serif text-xl leading-none">Maille</span>

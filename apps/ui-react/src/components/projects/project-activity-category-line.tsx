@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import type { ActivitiesFilters } from "@/types/activities";
 
 import { AddActivityButton } from "@/components/activities/add-activity-button";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { Button } from "@/components/ui/button";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn } from "@/lib/utils";
@@ -144,7 +145,7 @@ export function ProjectActivityCategoryLine({
               categorySubcategories.length > 0 ? "group-hover:hidden" : "",
             )}
           >
-            {category.emoji}
+            <EntityIcon value={category.emoji} />
           </span>
           {category.name}
         </div>

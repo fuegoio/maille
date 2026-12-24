@@ -65,7 +65,11 @@ export function getAccountsBalance({
     .map((account) => account.id);
   const revenue = activities
     .filter((a) => a.date >= (startDate ?? new Date(0)))
-    .filter((a) => a.date.getMonth() === monthDate.getMonth())
+    .filter(
+      (a) =>
+        a.date.getFullYear() === monthDate.getFullYear() &&
+        a.date.getMonth() === monthDate.getMonth(),
+    )
     .flatMap((a) => a.transactions)
     .filter(
       (t) =>
@@ -90,7 +94,8 @@ export function getBalanceForMonth({
   accounts,
 }: {
   monthDate: Date;
-  startingDate: Date;
+  /** Unset means the ledger has no lower bound (fresh signup). */
+  startingDate: Date | null;
   activities: Activity[];
   accounts: Account[];
 }): number {
@@ -100,7 +105,7 @@ export function getBalanceForMonth({
       monthDate,
       activities,
       accounts,
-      startDate: startingDate,
+      startDate: startingDate ?? undefined,
     }) * -1;
 
   const expense = getAccountsBalance({
@@ -108,10 +113,29 @@ export function getBalanceForMonth({
     monthDate,
     activities,
     accounts,
-    startDate: startingDate,
+    startDate: startingDate ?? undefined,
   });
 
-  if (monthDate.getMonth() === startingDate.getMonth()) {
+  // The recursion floor: the starting month when set, otherwise the
+  // earliest month with activity — an unset starting date bounds nothing
+  // below. Months at or before the floor take the opening balances plus
+  // their own flows; later months accumulate from the previous one. The
+  // floor comparison is a full date comparison: matching only the
+  // month-of-year would corrupt every year sharing the starting month.
+  const floor = startingDate
+    ? new Date(startingDate.getFullYear(), startingDate.getMonth(), 1)
+    : activities.reduce<Date | null>(
+        (earliest, activity) =>
+          earliest === null || activity.date < earliest
+            ? activity.date
+            : earliest,
+        null,
+      );
+  const floorMonth = floor
+    ? new Date(floor.getFullYear(), floor.getMonth(), 1)
+    : new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+
+  if (monthDate <= floorMonth) {
     const startingBalance = accounts
       .filter(
         (a) => ![AccountType.REVENUE, AccountType.EXPENSE].includes(a.type),

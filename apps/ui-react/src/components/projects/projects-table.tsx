@@ -2,6 +2,7 @@ import { ActivityType } from "@maille/core/activities";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { ledgerRowClassName } from "@/components/shared/ledger-table";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { ProjectIcon } from "@/lib/icons";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { getActivityTypeTotalForProject } from "@/logic/activities";
 import { useActivities, ACTIVITY_TYPES_COLOR } from "@/stores/activities";
@@ -45,7 +47,7 @@ export function ProjectsTable() {
           )}
         >
           <div className="flex items-center gap-2">
-            {project.emoji && <span className="text-xl">{project.emoji}</span>}
+            <EntityIcon value={project.emoji} className="size-5" />
             <div className="text-sm font-medium whitespace-nowrap">
               {project.name}
             </div>
@@ -75,15 +77,18 @@ export function ProjectsTable() {
 
           {/* Activities count */}
           <div className="mr-4 hidden w-32 items-center justify-end text-right font-mono text-sm text-muted-foreground lg:flex">
-            {activities.filter((a) => a.project === project.id).length}{" "}
-            activities
+            {pluralize(
+              activities.filter((a) => a.project === project.id).length,
+              "activity",
+              "activities",
+            )}
           </div>
 
           {/* Revenue */}
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm sm:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.REVENUE],
               )}
             />
@@ -102,7 +107,7 @@ export function ProjectsTable() {
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.INVESTMENT],
               )}
             />
@@ -121,7 +126,7 @@ export function ProjectsTable() {
           <div className="mr-4 hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.ASSET],
               )}
             />
@@ -140,7 +145,7 @@ export function ProjectsTable() {
           <div className="mr-4 flex w-32 items-center pl-4 text-right font-mono text-sm">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.EXPENSE],
               )}
             />
@@ -159,7 +164,7 @@ export function ProjectsTable() {
           <div className="hidden w-32 items-center pl-4 text-right font-mono text-sm lg:flex">
             <div
               className={cn(
-                "mr-3 size-2.5 shrink-0 rounded-lg",
+                "mr-3 size-2.5 shrink-0 rounded-full",
                 ACTIVITY_TYPES_COLOR[ActivityType.NEUTRAL],
               )}
             />

@@ -6,12 +6,20 @@ import {
   verifyActivityFilter,
   type Activity,
 } from "@maille/core/activities";
+import { CalendarX } from "lucide-react";
 import * as React from "react";
 
 import { useContextNavigate } from "@/components/navigation/breadcrumbs";
 import { EntityContextMenu } from "@/components/shared/entity-actions";
 import { TableGroupHeader } from "@/components/shared/table-group-header";
 import { VirtualLedgerRows } from "@/components/shared/virtual-ledger-rows";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useGroupedRows } from "@/hooks/use-grouped-rows";
 import { useScrollRestoration } from "@/hooks/use-scroll-restoration";
@@ -293,11 +301,17 @@ export function ActivitiesTable({
             />
           </ScrollArea>
         ) : (
-          <div className="flex flex-1 items-center justify-center overflow-hidden">
-            <div className="text-sm text-muted-foreground">
-              No activity found.
-            </div>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CalendarX />
+              </EmptyMedia>
+              <EmptyTitle>No activity found</EmptyTitle>
+              <EmptyDescription>
+                Try adjusting the filters or recording a new activity.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </div>
 

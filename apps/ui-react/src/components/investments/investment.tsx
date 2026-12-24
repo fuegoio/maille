@@ -404,8 +404,8 @@ export function InvestmentPage({ investmentId }: InvestmentPageProps) {
                 <AmountPairsValue
                   className="mr-2 text-sm"
                   pairs={[
-                    { dot: "bg-green-400", amount: totals.in },
-                    { dot: "bg-red-400", amount: -totals.out },
+                    { dot: "bg-activity-revenue", amount: totals.in },
+                    { dot: "bg-activity-expense", amount: -totals.out },
                   ]}
                 />
                 <ViewActions>
@@ -452,7 +452,7 @@ export function InvestmentPage({ investmentId }: InvestmentPageProps) {
                       className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-3xl font-semibold md:text-3xl dark:bg-transparent"
                     />
                     <div
-                      className="shrink-0 font-mono text-2xl leading-snug font-semibold whitespace-nowrap tabular-nums"
+                      className="shrink-0 font-mono text-base leading-snug font-medium whitespace-nowrap tabular-nums"
                       title={lastPrice ? "Market value" : "No price yet"}
                     >
                       {value !== null ? (

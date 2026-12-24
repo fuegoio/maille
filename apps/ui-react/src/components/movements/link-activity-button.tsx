@@ -2,6 +2,7 @@ import type { Activity } from "@maille/core/activities";
 import type { Movement } from "@maille/core/movements";
 
 import { getActivityTransactionsSumByAccount } from "@maille/core/activities";
+import { format } from "date-fns";
 import _ from "lodash";
 import {
   CircleCheck,
@@ -264,10 +265,10 @@ export function LinkActivityButton({
     }
     if (activity.status === "incomplete") {
       return (
-        <CircleDotDashed className="mx-1.5 size-4 shrink-0 text-orange-300" />
+        <CircleDotDashed className="mx-1.5 size-4 shrink-0 text-warning" />
       );
     }
-    return <CircleCheck className="mx-1.5 size-4 shrink-0 text-indigo-300" />;
+    return <CircleCheck className="mx-1.5 size-4 shrink-0 text-primary" />;
   };
 
   return (
@@ -383,8 +384,8 @@ export function LinkActivityButton({
                   <p>
                     {dateTolerance !== null
                       ? dateMatchCount > 0
-                        ? `Date filter on — ${dateMatchCount} activit${dateMatchCount === 1 ? "y" : "ies"} dated ${TOLERANCE_TEXT[dateTolerance]} the movement (${movement.date.toLocaleDateString("fr-FR")}).`
-                        : `Date filter on — no activity dated ${TOLERANCE_TEXT[dateTolerance]} the movement (${movement.date.toLocaleDateString("fr-FR")}).`
+                        ? `Date filter on — ${dateMatchCount} activit${dateMatchCount === 1 ? "y" : "ies"} dated ${TOLERANCE_TEXT[dateTolerance]} the movement (${format(movement.date, "dd MMM yyyy")}).`
+                        : `Date filter on — no activity dated ${TOLERANCE_TEXT[dateTolerance]} the movement (${format(movement.date, "dd MMM yyyy")}).`
                       : "Show only activities dated the same day as the movement, or at most 1 or 2 days from it."}
                   </p>
                 }
@@ -428,19 +429,16 @@ export function LinkActivityButton({
                   aria-selected={isHighlighted}
                   id={`${listboxId}-option-${index}`}
                   className={cn(
-                    "flex h-10 shrink-0 cursor-pointer items-center rounded px-2 py-1 text-sm transition-colors hover:bg-muted",
+                    "flex h-10 shrink-0 cursor-pointer items-center rounded px-2 py-1 text-sm transition-colors hover:bg-muted/50",
                     isHighlighted && "bg-accent",
                   )}
                   onClick={() => linkActivity(activity)}
                 >
                   <div className="hidden w-20 shrink-0 font-mono text-muted-foreground sm:block">
-                    {activity.date.toLocaleDateString("fr-FR")}
+                    {format(activity.date, "dd MMM yyyy")}
                   </div>
                   <div className="w-10 shrink-0 font-mono text-muted-foreground sm:hidden">
-                    {activity.date.toLocaleDateString("fr-FR", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {format(activity.date, "dd MMM")}
                   </div>
 
                   {renderStatusIcon(activity)}

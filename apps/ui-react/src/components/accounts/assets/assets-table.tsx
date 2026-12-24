@@ -101,7 +101,7 @@ export function AssetsTable({ accountId }: AssetsTableProps) {
                 )}
                 onClick={openAsset}
               >
-                <div className="text-sm font-semibold">{asset.name}</div>
+                <div className="text-sm font-medium">{asset.name}</div>
                 {asset.description && (
                   <div className="ml-4 text-sm text-muted-foreground">
                     {asset.description}
@@ -115,7 +115,7 @@ export function AssetsTable({ accountId }: AssetsTableProps) {
                   </Badge>
                 )}
 
-                <div className="text-right font-mono text-sm">
+                <div className="text-right font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(
                     getAssetValue(activities, asset.id),
                   )}

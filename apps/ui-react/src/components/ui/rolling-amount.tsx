@@ -1,5 +1,7 @@
 import { RollingNumber } from "@kitlangton/rolling-number/react";
 import "@kitlangton/rolling-number/styles.css";
+import { useReducedMotion } from "framer-motion";
+
 import { useAuth } from "@/stores/auth";
 
 /**
@@ -12,7 +14,7 @@ import { useAuth } from "@/stores/auth";
 export function RollingAmount({
   value,
   className,
-  duration = 500,
+  duration = 150,
 }: {
   value: number;
   className?: string;
@@ -21,6 +23,7 @@ export function RollingAmount({
 }) {
   const { user } = useAuth();
   const currency = user?.currency ?? "EUR";
+  const reducedMotion = useReducedMotion();
 
   return (
     <RollingNumber
@@ -31,7 +34,7 @@ export function RollingAmount({
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }}
-      duration={duration}
+      duration={reducedMotion ? 0 : duration}
       className={className}
     />
   );

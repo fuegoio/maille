@@ -7,3 +7,12 @@ export function searchCompare(search: string, value: string): boolean {
   const searchUniform = escapeAccents(search).toLowerCase();
   return valueUniform.includes(searchUniform.toLowerCase());
 }
+
+/** Count noun phrases stay grammatical: "1 transaction", "2 transactions". */
+export function pluralize(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}

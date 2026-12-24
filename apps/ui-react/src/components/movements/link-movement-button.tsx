@@ -2,6 +2,7 @@ import type { Activity } from "@maille/core/activities";
 import type { Movement } from "@maille/core/movements";
 
 import { getActivityMovementsReconciliatedByAccount } from "@maille/core/activities";
+import { format } from "date-fns";
 import _ from "lodash";
 import {
   CircleCheck,
@@ -364,8 +365,8 @@ export function LinkMovementButton({
                       ? "Disabled while a movement matches the needed amount, so amount matches stay visible regardless of date."
                       : effectiveDateTolerance !== null
                         ? dateMatchCount > 0
-                          ? `Date filter on — ${dateMatchCount} movement${dateMatchCount === 1 ? "" : "s"} dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
-                          : `Date filter on — no movement dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${activity.date.toLocaleDateString("fr-FR")}).`
+                          ? `Date filter on — ${dateMatchCount} movement${dateMatchCount === 1 ? "" : "s"} dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${format(activity.date, "dd MMM yyyy")}).`
+                          : `Date filter on — no movement dated ${TOLERANCE_TEXT[effectiveDateTolerance]} the activity (${format(activity.date, "dd MMM yyyy")}).`
                         : "Show only movements dated the same day as the activity, or at most 1 or 2 days from it."}
                   </p>
                 }
@@ -393,25 +394,22 @@ export function LinkMovementButton({
                   aria-selected={isHighlighted}
                   id={`${listboxId}-option-${index}`}
                   className={cn(
-                    "flex h-10 shrink-0 cursor-pointer items-center rounded px-2 py-1 text-sm transition-colors hover:bg-muted",
+                    "flex h-10 shrink-0 cursor-pointer items-center rounded px-2 py-1 text-sm transition-colors hover:bg-muted/50",
                     isHighlighted && "bg-accent",
                   )}
                   onClick={() => linkMovement(movement)}
                 >
                   <div className="hidden w-20 shrink-0 font-mono text-muted-foreground sm:block">
-                    {movement.date.toLocaleDateString("fr-FR")}
+                    {format(movement.date, "dd MMM yyyy")}
                   </div>
                   <div className="w-10 shrink-0 font-mono text-muted-foreground sm:hidden">
-                    {movement.date.toLocaleDateString("fr-FR", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {format(movement.date, "dd MMM")}
                   </div>
 
                   {movement.status === "completed" ? (
-                    <CircleCheck className="mx-1.5 size-4 shrink-0 text-indigo-300" />
+                    <CircleCheck className="mx-1.5 size-4 shrink-0 text-primary" />
                   ) : (
-                    <CircleDotDashed className="mx-1.5 size-4 shrink-0 text-orange-300" />
+                    <CircleDotDashed className="mx-1.5 size-4 shrink-0 text-warning" />
                   )}
 
                   {!filterAccount && (

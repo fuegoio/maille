@@ -57,7 +57,7 @@ export function AccountSelect({
         <SelectValue
           placeholder={
             <div className="flex min-w-0 items-center">
-              <div className="size-3.5 shrink-0 rounded-xl bg-gray-200" />
+              <div className="size-3.5 shrink-0 rounded-sm bg-muted-foreground/40" />
               <div className="ml-2 overflow-hidden font-medium text-ellipsis whitespace-nowrap">
                 {placeholder}
               </div>

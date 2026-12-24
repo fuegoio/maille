@@ -28,6 +28,7 @@ import {
   DebouncedInput,
   DebouncedTextarea,
 } from "@/components/shared/debounced-text-field";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -476,7 +477,7 @@ export function ActivityPage({
 
               <div className="mt-1 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 {isLocked ? (
-                  <div className="min-w-0 flex-1 px-0 py-0.5 text-3xl font-semibold md:text-3xl">
+                  <div className="min-w-0 flex-1 px-0 py-0.5 text-3xl font-semibold">
                     {activity.name}
                   </div>
                 ) : (
@@ -493,13 +494,13 @@ export function ActivityPage({
                 {Object.values(activity.amounts).every(
                   (amount) => amount === 0,
                 ) ? (
-                  <div className="font-mono text-2xl whitespace-nowrap tabular-nums">
+                  <div className="font-mono text-base font-medium whitespace-nowrap tabular-nums">
                     <RollingAmount value={activity.amount} />
                   </div>
                 ) : (
                   <ActivityAmountsValue
                     amounts={activity.amounts}
-                    className="text-2xl"
+                    className="text-base"
                     animated
                   />
                 )}
@@ -536,7 +537,7 @@ export function ActivityPage({
                         );
                         return category ? (
                           <Badge variant="outline" className="h-6">
-                            {category.emoji && <span>{category.emoji}</span>}
+                            <EntityIcon value={category.emoji} />
                             {category.name}
                           </Badge>
                         ) : null;
@@ -548,9 +549,7 @@ export function ActivityPage({
                         );
                         return subcategory ? (
                           <Badge variant="outline" className="h-6">
-                            {subcategory.emoji && (
-                              <span>{subcategory.emoji}</span>
-                            )}
+                            <EntityIcon value={subcategory.emoji} />
                             {subcategory.name}
                           </Badge>
                         ) : null;

@@ -1,7 +1,7 @@
 import { ACCOUNT_TYPES, AccountType } from "@maille/core/accounts";
 import { Link } from "@tanstack/react-router";
 import { startOfDay } from "date-fns";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Landmark } from "lucide-react";
 import { useState, useMemo } from "react";
 
 import {
@@ -10,7 +10,16 @@ import {
   ledgerRowClassName,
 } from "@/components/shared/ledger-table";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { getAccountBalanceAtDate } from "@/logic/accounts";
 import { getAssetsAccountEstimation } from "@/logic/assets";
@@ -26,6 +35,7 @@ import { useAuth } from "@/stores/auth";
 import { useInvestments } from "@/stores/investments";
 
 import { Badge } from "../ui/badge";
+import { CreateAccountDialog } from "./create-account-dialog";
 
 export function AccountsTable() {
   const accounts = useAccounts((state) => state.accounts);
@@ -96,6 +106,30 @@ export function AccountsTable() {
       }, 0);
   };
 
+  if (accounts.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Landmark />
+            </EmptyMedia>
+            <EmptyTitle>No accounts yet</EmptyTitle>
+            <EmptyDescription>
+              Accounts track where your money lives; every transaction moves
+              between two of them.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <CreateAccountDialog>
+              <Button>Create an account</Button>
+            </CreateAccountDialog>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {ACCOUNT_TYPES.map((accountType) => (
@@ -134,7 +168,7 @@ export function AccountsTable() {
 
             <div
               className={cn(
-                "mr-2 h-3 w-3 shrink-0 rounded-xl",
+                "mr-2 h-3 w-3 shrink-0 rounded-full",
                 ACCOUNT_TYPES_COLOR[accountType],
               )}
             />
@@ -202,14 +236,17 @@ export function AccountsTable() {
                     </Badge>
                   )}
                   {account.sharing.length > 0 && (
-                    <Badge variant="default" className="ml-4">
+                    <Badge variant="outline" className="ml-4">
                       Shared
                     </Badge>
                   )}
 
                   <div className="flex-1" />
                   <div className="mr-4 text-sm text-muted-foreground">
-                    {getTransactionsLinkedToAccount(account.id)} transactions
+                    {pluralize(
+                      getTransactionsLinkedToAccount(account.id),
+                      "transaction",
+                    )}
                   </div>
 
                   <div

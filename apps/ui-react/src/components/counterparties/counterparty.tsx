@@ -1,5 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link, useRouter } from "@tanstack/react-router";
+import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import * as React from "react";
 
@@ -294,7 +295,7 @@ export function CounterpartyPage({ counterpartyId }: CounterpartyPageProps) {
                   placeholder="Counterparty name"
                   className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-3xl font-semibold md:text-3xl dark:bg-transparent"
                 />
-                <div className="shrink-0 font-mono text-2xl leading-snug font-semibold whitespace-nowrap">
+                <div className="shrink-0 font-mono text-base leading-snug font-medium whitespace-nowrap">
                   {currencyFormatter.format(getCounterpartyLiability())}
                 </div>
               </div>
@@ -363,7 +364,7 @@ export function CounterpartyPage({ counterpartyId }: CounterpartyPageProps) {
                 <div className="flex-1" />
               </div>
 
-              <div className="mt-4 mb-2 rounded border bg-muted/50">
+              <div className="mt-4 mb-2 rounded border">
                 {counterpartyActivities.length === 0 ? (
                   <div className="flex items-center justify-center py-4 text-xs text-muted-foreground">
                     No activities involve this counterparty yet.
@@ -375,19 +376,16 @@ export function CounterpartyPage({ counterpartyId }: CounterpartyPageProps) {
                       to="/activities/$id"
                       params={{ id: activity.id }}
                       className={cn(
-                        "group flex h-10 cursor-pointer items-center gap-2 px-4 text-sm transition-colors hover:bg-muted",
+                        "group flex h-10 cursor-pointer items-center gap-2 px-4 text-sm transition-colors hover:bg-muted/50",
                         index !== counterpartyActivities.length - 1 &&
                           "border-b",
                       )}
                     >
                       <div className="hidden w-20 shrink-0 text-muted-foreground sm:block">
-                        {activity.date.toLocaleDateString("fr-FR")}
+                        {format(activity.date, "dd MMM yyyy")}
                       </div>
                       <div className="w-10 shrink-0 text-muted-foreground sm:hidden">
-                        {activity.date.toLocaleDateString("fr-FR", {
-                          day: "2-digit",
-                          month: "2-digit",
-                        })}
+                        {format(activity.date, "dd MMM")}
                       </div>
 
                       <div className="overflow-hidden text-ellipsis whitespace-nowrap">

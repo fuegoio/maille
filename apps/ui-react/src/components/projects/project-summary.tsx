@@ -13,6 +13,7 @@ import { useMemo } from "react";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { useActivities } from "@/stores/activities";
@@ -76,7 +77,7 @@ export function ProjectSummary({
     <>
       <div className="w-full border-b p-6">
         <div className="mb-3 flex items-center gap-2">
-          {project.emoji && <span className="text-2xl">{project.emoji}</span>}
+          <EntityIcon value={project.emoji} className="size-6" />
           <h2 className="text-base font-semibold">{project.name}</h2>
         </div>
 

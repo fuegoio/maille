@@ -36,6 +36,8 @@ export const createActivityMutation = graphql(/* GraphQL */ `
     $project: String
     $subcategory: String
     $transactions: [TransactionInput!]
+    $templateId: String
+    $amount: Float
   ) {
     createActivity(
       category: $category
@@ -47,8 +49,16 @@ export const createActivityMutation = graphql(/* GraphQL */ `
       project: $project
       subcategory: $subcategory
       transactions: $transactions
+      templateId: $templateId
+      amount: $amount
     ) {
       id
+      transactions {
+        id
+        fundMoves {
+          id
+        }
+      }
     }
   }
 `);

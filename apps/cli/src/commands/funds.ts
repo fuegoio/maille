@@ -48,7 +48,7 @@ fundsCommand
   .command("create")
   .description("Create a fund")
   .requiredOption("--name <name>", "Fund name")
-  .option("--color <color>", "Color (hex, e.g. #818cf8)")
+  .option("--color <color>", "Color (hex, e.g. #8691e1)")
   .option("--start-date <date>", "Start date (YYYY-MM-DD)")
   .option("--end-date <date>", "End date (YYYY-MM-DD)")
   .action(async (opts) => {
@@ -78,7 +78,7 @@ fundsCommand
   .command("update <id>")
   .description("Update a fund")
   .option("--name <name>", "New name")
-  .option("--color <color>", "New color (hex, e.g. #818cf8)")
+  .option("--color <color>", "New color (hex, e.g. #8691e1)")
   .option("--start-date <date>", "New start date (YYYY-MM-DD)")
   .option("--end-date <date>", "New end date (YYYY-MM-DD)")
   .action(async (id, opts) => {

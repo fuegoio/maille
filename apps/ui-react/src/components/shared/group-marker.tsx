@@ -14,6 +14,7 @@ import type {
   GroupMarker as GroupMarkerData,
 } from "@/lib/view-grouping";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   AccountIcon,
   ActivityIcon,
@@ -44,7 +45,7 @@ export function GroupMarker({ marker }: { marker: GroupMarkerData }) {
   const content = () => {
     switch (marker.kind) {
       case "emoji":
-        return <span className="text-sm leading-none">{marker.value}</span>;
+        return <EntityIcon value={marker.value} />;
       case "account":
         return (
           <span

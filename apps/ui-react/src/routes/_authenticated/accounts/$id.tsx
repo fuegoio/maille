@@ -177,13 +177,21 @@ function AccountPage({ account }: { account: Account }) {
             <SearchBar />
             <ShareAccountDialog account={account}>
               <Button
-                variant={account.sharing.length > 0 ? "default" : "ghost"}
-                size={account.sharing.length > 0 ? "default" : "icon"}
-                aria-label="Share account"
+                variant="ghost"
+                size="icon"
+                aria-label={
+                  account.sharing.length > 0
+                    ? "Share account (shared)"
+                    : "Share account"
+                }
+                className="relative"
               >
                 <Users />
                 {account.sharing.length > 0 && (
-                  <span className="hidden sm:inline">Shared</span>
+                  <span
+                    aria-hidden
+                    className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary"
+                  />
                 )}
               </Button>
             </ShareAccountDialog>

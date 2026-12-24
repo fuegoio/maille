@@ -102,7 +102,7 @@ export function MonthSummary({ monthDate }: MonthSummaryProps) {
     views: { label: "Balance" },
     balance: {
       label: "Balance",
-      color: "var(--color-primary)",
+      color: "var(--color-foreground)",
     },
   } satisfies ChartConfig;
 
@@ -110,7 +110,9 @@ export function MonthSummary({ monthDate }: MonthSummaryProps) {
     <div className="w-full border-b">
       <div className="p-6">
         <div className="flex items-center gap-3">
-          <div className="font-semibold">Balance</div>
+          <div className="font-serif text-xl leading-none font-normal tracking-[-0.01em]">
+            Balance
+          </div>
           <div className="flex-1" />
           <span className="font-mono text-muted-foreground">
             <RollingAmount
@@ -140,9 +142,9 @@ export function MonthSummary({ monthDate }: MonthSummaryProps) {
           <div className="flex-1" />
           <span className="flex items-center gap-1 font-mono font-medium">
             {revenue > expense ? (
-              <Plus className="size-3 text-emerald-400" />
+              <Plus className="size-3 text-activity-revenue" />
             ) : (
-              <Minus className="size-3 text-red-400" />
+              <Minus className="size-3 text-destructive" />
             )}
             <RollingAmount value={Math.abs(revenue - expense)} />
           </span>

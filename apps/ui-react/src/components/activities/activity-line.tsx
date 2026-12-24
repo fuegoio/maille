@@ -2,7 +2,6 @@ import { ActivityType, type Activity } from "@maille/core/activities";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronRight,
-  CircleCheck,
   CircleDashed,
   CircleDotDashed,
   TrendingDown,
@@ -11,6 +10,7 @@ import * as React from "react";
 
 import { AccountLabel } from "@/components/accounts/account-label";
 import { ContextLink } from "@/components/navigation/breadcrumbs";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { LedgerDate } from "@/components/shared/ledger-date";
 import { ledgerRowClassName } from "@/components/shared/ledger-table";
 import { rowOutlineClasses } from "@/components/shared/row-outline";
@@ -79,11 +79,8 @@ export function ActivityLine({
   const getStatusIcon = () => {
     if (activity.status === "scheduled") {
       return <CircleDashed className="size-4 shrink-0 text-muted-foreground" />;
-    } else if (activity.status === "incomplete") {
-      return <CircleDotDashed className="size-4 shrink-0 text-warning" />;
-    } else {
-      return <CircleCheck className="size-4 shrink-0 text-primary" />;
     }
+    return <CircleDotDashed className="size-4 shrink-0 text-warning" />;
   };
 
   const getCategoryName = () => {
@@ -93,7 +90,7 @@ export function ActivityLine({
 
     return (
       <>
-        {category.emoji && <span className="sm:mr-0.5">{category.emoji}</span>}
+        <EntityIcon value={category.emoji} className="sm:mr-0.5" />
         <span className="hidden sm:inline">{category.name}</span>
       </>
     );
@@ -107,9 +104,7 @@ export function ActivityLine({
     if (!subcategory) return null;
     return (
       <>
-        {subcategory.emoji && (
-          <span className="sm:mr-0.5">{subcategory.emoji}</span>
-        )}
+        <EntityIcon value={subcategory.emoji} className="sm:mr-0.5" />
         <span className="hidden sm:inline">{subcategory.name}</span>
       </>
     );
@@ -134,28 +129,42 @@ export function ActivityLine({
       />
       <div className="flex h-10 items-center gap-2 pr-2 pl-4.5 text-sm lg:pr-6">
         {showCheckbox && (
-          <Checkbox
-            checked={checked}
-            onCheckedChange={(checked) =>
-              checked != "indeterminate" && onCheckedChange()
-            }
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onCheckedChange(e);
-            }}
-            className={cn(
-              "relative z-10 mr-1 hidden opacity-0 transition-opacity group-hover:opacity-100 sm:flex",
-              checked && "opacity-100",
+          <div className="pointer-events-none relative mr-1 hidden size-4 shrink-0 sm:block">
+            {/* Idle, the slot carries the status mark for non-completed
+                activities (completed rows stay quiet — no mark means done);
+                on hover it crossfades to the selection checkbox. Clicks pass
+                through to the row link unless the checkbox is active. */}
+            {showField("status") && activity.status !== "completed" && (
+              <span
+                className={cn(
+                  "absolute inset-0 transition-opacity group-hover:opacity-0",
+                  checked && "opacity-0",
+                )}
+              >
+                {getStatusIcon()}
+              </span>
             )}
-          />
+            <Checkbox
+              checked={checked}
+              onCheckedChange={(checked) =>
+                checked != "indeterminate" && onCheckedChange()
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onCheckedChange(e);
+              }}
+              className={cn(
+                "pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100",
+                checked && "pointer-events-auto opacity-100",
+              )}
+            />
+          </div>
         )}
 
         {showField("date") && (
           <LedgerDate date={activity.date} full={fullDate} />
         )}
-
-        {showField("status") && getStatusIcon()}
 
         {activity.depreciation != null && (
           <TrendingDown
@@ -217,7 +226,7 @@ export function ActivityLine({
             !hideProject &&
             getProjectById(activity.project) && (
               <>
-                <div className="mx-3 h-4 w-px bg-muted-foreground" />
+                <div className="mx-3 h-4 w-px bg-border" />
                 <Badge
                   variant="secondary"
                   asChild
@@ -227,7 +236,9 @@ export function ActivityLine({
                   }}
                 >
                   <Link to={`/projects/$id`} params={{ id: activity.project }}>
-                    <span>{getProjectById(activity.project)!.emoji}</span>
+                    <EntityIcon
+                      value={getProjectById(activity.project)!.emoji}
+                    />
                     <span className="hidden truncate sm:inline">
                       {getProjectById(activity.project)!.name}
                     </span>
@@ -254,9 +265,10 @@ export function ActivityLine({
                 ? "[--tree-date:7rem]"
                 : "[--tree-date:2.75rem] lg:[--tree-date:4rem]"
               : "[--tree-date:0rem]",
-            showField("status")
-              ? "[--tree-status:0rem]"
-              : "[--tree-status:-0.5rem]",
+            // The status mark lives in the checkbox slot now, so the name
+            // position no longer depends on the status field; the indent
+            // keeps the sub-list aligned under the name as before.
+            "[--tree-status:-1.5rem]",
             showCheckbox
               ? "[--tree-checkbox:0rem] sm:[--tree-checkbox:1.75rem]"
               : "[--tree-checkbox:0rem]",

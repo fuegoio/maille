@@ -6,6 +6,7 @@ import { registerAssetsReadTools, registerAssetsWriteTools } from "./assets";
 import { registerContactsWriteTools } from "./contacts";
 import { registerLedgerReadTools, registerLedgerWriteTools } from "./ledger";
 import { registerMovementsReadTools, registerMovementsWriteTools } from "./movements";
+import { registerTemplatesReadTools, registerTemplatesWriteTools } from "./transactions/templates";
 import { makeGql } from "./shared";
 
 /**
@@ -21,6 +22,7 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   registerMovementsReadTools(server, gql);
   registerActivitiesReadTools(server, gql);
   registerAssetsReadTools(server, gql);
+  registerTemplatesReadTools(server, gql);
 
   if (!caller.scopes.includes(MCP_WRITE_SCOPE)) {
     return;
@@ -31,4 +33,5 @@ export function registerTools(server: McpServer, caller: McpCaller) {
   registerLedgerWriteTools(server, gql);
   registerAssetsWriteTools(server, gql);
   registerContactsWriteTools(server, gql);
+  registerTemplatesWriteTools(server, gql);
 }

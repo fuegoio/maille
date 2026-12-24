@@ -87,7 +87,7 @@ function RouteComponent() {
       title="Welcome back"
       description="Sign in to continue reconciling your ledger."
     >
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FieldGroup>
           <Controller
             name="email"

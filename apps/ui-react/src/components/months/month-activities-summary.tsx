@@ -1,5 +1,4 @@
 import { ActivityType } from "@maille/core/activities";
-import Color from "colorjs.io";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
@@ -10,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { getActivityTypeShadeColor } from "@/lib/activity-progress-color";
 import { cn } from "@/lib/utils";
 import {
   getActivityCategoryTotalForMonth,
@@ -60,24 +60,6 @@ export function MonthActivitiesSummary({
       activityType,
       activities,
     });
-
-  const getProgressBarColor = (
-    index: number,
-    activityType: ActivityType,
-    count: number,
-  ) => {
-    const color = new Color(
-      {
-        [ActivityType.REVENUE]: "#4ade80",
-        [ActivityType.EXPENSE]: "#f87171",
-        [ActivityType.INVESTMENT]: "#fb923c",
-        [ActivityType.ASSET]: "#a78bfa",
-        [ActivityType.NEUTRAL]: "#9ca3af",
-      }[activityType],
-    );
-    color.lch.l = 80 + (index / count) * -50;
-    return color;
-  };
 
   const activityTypes = [
     ActivityType.REVENUE,
@@ -161,9 +143,9 @@ export function MonthActivitiesSummary({
                     });
                     const percentage =
                       (categoryValue / activityType.value) * 100;
-                    const color = getProgressBarColor(
-                      index,
+                    const color = getActivityTypeShadeColor(
                       activityType.type,
+                      index,
                       typeCategories.length,
                     );
 

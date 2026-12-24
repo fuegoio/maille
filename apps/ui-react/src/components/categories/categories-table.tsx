@@ -1,14 +1,28 @@
 import { ActivityType } from "@maille/core/activities";
 import { Link } from "@tanstack/react-router";
+import { FolderTree } from "lucide-react";
 import { useMemo } from "react";
 
+import { EntityIcon } from "@/components/shared/entity-icon";
 import {
   ledgerAmountClassName,
   ledgerRowClassName,
 } from "@/components/shared/ledger-table";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
+import { pluralize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
+
+import { CreateCategoryDialog } from "./create-category-dialog";
 
 export function CategoriesTable() {
   const activityCategories = useActivities((state) => state.activityCategories);
@@ -62,6 +76,29 @@ export function CategoriesTable() {
       );
   };
 
+  if (sortedCategories.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FolderTree />
+            </EmptyMedia>
+            <EmptyTitle>No categories yet</EmptyTitle>
+            <EmptyDescription>
+              Categories classify your activities; subcategories refine them.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <CreateCategoryDialog>
+              <Button>Create a category</Button>
+            </CreateCategoryDialog>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {sortedCategories.map((category) => {
@@ -79,9 +116,7 @@ export function CategoriesTable() {
               )}
             >
               <div className="flex items-center gap-2">
-                {category.emoji && (
-                  <span className="mr-2 text-sm">{category.emoji}</span>
-                )}
+                <EntityIcon value={category.emoji} className="mr-2" />
                 <div className="text-sm font-medium whitespace-nowrap">
                   {category.name}
                 </div>
@@ -90,7 +125,11 @@ export function CategoriesTable() {
               <div className="flex-1" />
 
               <div className="mr-4 text-sm text-muted-foreground">
-                {getNumberOfActivities(category.id)} activities
+                {pluralize(
+                  getNumberOfActivities(category.id),
+                  "activity",
+                  "activities",
+                )}
               </div>
 
               <div className={cn(ledgerAmountClassName, "w-32 text-sm")}>
@@ -122,9 +161,7 @@ export function CategoriesTable() {
                       )}
                     >
                       <div className="flex items-center gap-2">
-                        {subcategory.emoji && (
-                          <span className="text-sm">{subcategory.emoji}</span>
-                        )}
+                        <EntityIcon value={subcategory.emoji} />
                         <div className="text-sm font-medium whitespace-nowrap">
                           {subcategory.name}
                         </div>

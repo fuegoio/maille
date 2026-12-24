@@ -21,6 +21,7 @@ import {
 } from "@/components/navigation/breadcrumbs";
 import { SearchBar } from "@/components/search-bar";
 import { DeletedRedirect } from "@/components/shared/deleted-redirect";
+import { EntityIcon } from "@/components/shared/entity-icon";
 import { PageBar } from "@/components/shared/page-bars";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,12 +111,10 @@ function SubcategoryPage({
       {
         key: `subcategory:${subcategory.id}`,
         label: (
-          <>
-            {subcategory.emoji && (
-              <span className="mr-2">{subcategory.emoji}</span>
-            )}
-            {subcategory.name}
-          </>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <EntityIcon value={subcategory.emoji} />
+            <span className="truncate">{subcategory.name}</span>
+          </span>
         ),
         title: subcategory.name,
         target: {
@@ -174,7 +173,7 @@ function SubcategoryPage({
     views: { label: "Total" },
     value: {
       label: "Amount",
-      color: "var(--color-red-400)",
+      color: "var(--color-primary)",
     },
   } satisfies ChartConfig;
 
@@ -223,7 +222,9 @@ function SubcategoryPage({
         <div className="w-full border-b">
           <div className="p-6">
             <div className="flex items-center gap-3">
-              <div className="font-semibold">Last 30 days</div>
+              <div className="font-serif text-xl leading-none font-normal tracking-[-0.01em]">
+                Last 30 days
+              </div>
               <div className="flex-1" />
               <span className="font-mono">
                 {currencyFormatter.format(total30Days)}
