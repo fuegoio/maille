@@ -247,7 +247,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 ### Navigation
 
-- **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. In dark the sidebar sits slightly *lighter* than the canvas (`oklch(0.19)` vs `0.18`) — a raised navigation surface, not a sunken slab. The logo mark renders muted — Ledger Green stays reserved for action and active state. Triggers collapse on mobile.
+- **Sidebar** (`--sidebar` token): app shell with grouped sections (Analysis / Foundations), 36px item rows, `hover:bg-sidebar-accent`, active item `bg-sidebar-accent font-medium`. In dark the sidebar sits slightly *lighter* than the canvas (`oklch(0.185)` vs `0.16`) — a raised navigation surface, not a sunken slab. The logo mark renders muted — Ledger Green stays reserved for action and active state. Triggers collapse on mobile.
 - **Summary rail:** detached from the main container — the panel portals to the document body and fixes to the right edge of the window, outside the inset card, floating on the canvas with its own `{rounded.xl}` hairline border, popover surface and shadow. The main card makes room through `:has()` rules in `index.css` keyed on a hidden marker the panel renders in place. Below the 61rem viewport threshold the panel overlays the content full-width.
 - **Header strip:** `h-8 border-b bg-muted/35 text-xs font-medium text-muted-foreground` column header row above tables — the ledger's ruled header.
 - **Page header:** `h-12 border-b bg-card` with breadcrumb left, actions right (primary action last, Ledger Green).
@@ -256,6 +256,7 @@ Components feel confident-soft: crisp hairline structure, compact but roomy padd
 
 - **Rows:** `border-b px-4 sm:px-6` with `hover:bg-accent/60` (the shared `ledgerRowClassName`), full-row click navigation. Height follows density: `h-12` on foundation lists, `h-10` in the dense daily-loop tables, `h-9` in compact overviews.
 - **Column headers:** the header strip above (The Quiet Header Rule).
+- **Group titles:** foldable group headers are section titles, not column labels — `text-sm font-semibold text-foreground` on the `bg-muted/35` band, with the chevron, marker and row count kept muted beside them. Parent breadcrumb labels stay quiet (`text-xs` muted) so the current group always leads. Rows beneath never out-shout their group.
 - **Numbers:** monospaced, right-aligned, fixed-width columns (`w-32 text-right`).
 - **Row actions:** ghost icon buttons revealed on hover, right-aligned.
 - **Empty state:** `Empty` component with muted icon, title, one-line description, and one primary CTA.
