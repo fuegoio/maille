@@ -3,6 +3,8 @@ import * as React from "react";
 
 import type { GroupedRow } from "@/lib/view-grouping";
 
+import { stickyGroup } from "./sticky-group-header";
+
 interface VirtualLedgerRowsProps<T> {
   /**
    * Every rendered item in order, group headers included; only the items
@@ -69,12 +71,24 @@ export function VirtualLedgerRows<T extends { id: string; date: Date }>({
     }
   }, [focusedId, items, virtualizer]);
 
+  const virtualItems = virtualizer.getVirtualItems();
+  // The group header pinned at the viewport top. It re-renders only when
+  // the first visible item changes (the virtualizer's own notification),
+  // while CSS sticky keeps it pinned frame by frame and the wrapper
+  // spanning the group pushes it out as the next header arrives.
+  const sticky = stickyGroup(
+    items,
+    virtualizer.range?.startIndex ?? -1,
+    virtualizer.measurementsCache,
+    virtualizer.getTotalSize(),
+  );
+
   return (
     <div
       style={{ height: virtualizer.getTotalSize(), position: "relative" }}
       className="w-full"
     >
-      {virtualizer.getVirtualItems().map((virtualRow) => (
+      {virtualItems.map((virtualRow) => (
         <div
           key={virtualRow.key}
           data-index={virtualRow.index}
@@ -90,6 +104,27 @@ export function VirtualLedgerRows<T extends { id: string; date: Date }>({
           {renderItem(items[virtualRow.index])}
         </div>
       ))}
+      {sticky && (
+        <div
+          style={{
+            position: "absolute",
+            top: sticky.start,
+            height: sticky.end - sticky.start,
+            left: 0,
+            width: "100%",
+            pointerEvents: "none",
+          }}
+        >
+          {/* bg-card matches the page surface behind the transparent rows,
+              so the pinned header composites like a natural one. */}
+          <div
+            className="sticky top-0 z-10 bg-card"
+            style={{ pointerEvents: "auto" }}
+          >
+            {renderItem(items[sticky.index])}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
