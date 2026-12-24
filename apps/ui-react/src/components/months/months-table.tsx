@@ -24,7 +24,18 @@ export function MonthsTable() {
   // Generate months from user start date to 12 months in the future
   const months = useMemo(() => {
     const months = [];
-    const startDate = new Date(user.startingDate);
+    // An unset starting date bounds nothing below: list from the earliest
+    // activity month, or the current month when the ledger is still empty.
+    const earliestActivity = activities.reduce<Date | null>(
+      (earliest, activity) =>
+        earliest === null || activity.date < earliest
+          ? activity.date
+          : earliest,
+      null,
+    );
+    const startDate = user.startingDate
+      ? new Date(user.startingDate)
+      : (earliestActivity ?? new Date());
     const endDate = new Date();
     endDate.setMonth(endDate.getMonth() + 12); // 12 months in the future
 
@@ -46,7 +57,7 @@ export function MonthsTable() {
     }
 
     return months;
-  }, [user.startingDate]);
+  }, [user.startingDate, activities]);
 
   const periodFormatter = (
     date: Date,
@@ -131,7 +142,7 @@ export function MonthsTable() {
 
                 {/* Balance */}
                 <div className="mr-4 flex w-32 items-center pl-4 text-right font-mono text-sm">
-                  <div className="mr-3 size-2.5 shrink-0 rounded-sm bg-foreground" />
+                  <div className="mr-3 size-2.5 shrink-0 rounded-sm bg-muted-foreground/40" />
                   <div className="flex-1 whitespace-nowrap">
                     {currencyFormatter.format(balance)}
                   </div>
