@@ -1,5 +1,6 @@
 import type { Account, AccountSharing, AccountType } from "#accounts/index.ts";
 import type { ActivitySharing, Transaction } from "#activities/types.ts";
+import type { TransactionTemplateTransaction } from "#transactions/templates.ts";
 import type { ContactUser } from "#contacts/index.ts";
 import type { FundMove } from "#funds/types.ts";
 import type { SerializedHistoryEntry } from "#history/types.ts";
@@ -538,6 +539,34 @@ export interface DeleteViewEvent extends BaseSyncEvent {
   };
 }
 
+export interface CreateTransactionTemplateEvent extends BaseSyncEvent {
+  type: "createTransactionTemplate";
+  payload: {
+    id: string;
+    name: string;
+    transactions: TransactionTemplateTransaction[];
+    createdAt?: string;
+    updatedAt?: string;
+  };
+}
+
+export interface UpdateTransactionTemplateEvent extends BaseSyncEvent {
+  type: "updateTransactionTemplate";
+  payload: {
+    id: string;
+    name?: string;
+    transactions?: TransactionTemplateTransaction[];
+    updatedAt?: string;
+  };
+}
+
+export interface DeleteTransactionTemplateEvent extends BaseSyncEvent {
+  type: "deleteTransactionTemplate";
+  payload: {
+    id: string;
+  };
+}
+
 export interface CreateUserEvent extends BaseSyncEvent {
   type: "createUser";
   payload: {
@@ -622,6 +651,9 @@ export type SyncEvent =
   | CreateViewEvent
   | UpdateViewEvent
   | DeleteViewEvent
+  | CreateTransactionTemplateEvent
+  | UpdateTransactionTemplateEvent
+  | DeleteTransactionTemplateEvent
   | CreateUserEvent
   | UpdateUserEvent
   | CreateHistoryEvent;

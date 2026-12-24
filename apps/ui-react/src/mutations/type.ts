@@ -20,6 +20,8 @@ export type MutationType<
    */
   name: Name;
 
+  mutationId?: string;
+
   /**
    * The GraphQL mutation.
    */

@@ -5,6 +5,10 @@ import type { Movement } from "@maille/core/movements";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AccountType, type Account } from "@maille/core/accounts";
 import { extractDateFromMovementName } from "@maille/core/movements";
+import {
+  scaleTransactionTemplateTransactions,
+  type TransactionTemplate,
+} from "@maille/core/transactions";
 import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import z from "zod";
@@ -220,6 +224,10 @@ function AddActivityForm({
   const defaultFundByAccount = useAccountDefaultFunds();
   const mutate = useSync((state) => state.mutate);
   const contextNavigate = useContextNavigate();
+  const [appliedTemplate, setAppliedTemplate] = React.useState<{
+    id: string;
+    amount: number;
+  } | null>(null);
 
   const bestTransaction = guessBestTransaction({
     movement,
@@ -305,6 +313,7 @@ function AddActivityForm({
     transactionIndex: number,
     updateData: Partial<Transaction> & { fundMoves?: FundMove[] },
   ) => {
+    setAppliedTemplate(null);
     const updatedTransactions = [...transactions];
     const current = updatedTransactions[transactionIndex];
     const newAmount = updateData.amount ?? current.amount;
@@ -339,6 +348,7 @@ function AddActivityForm({
 
   // Handle transaction deletion for the form
   const handleTransactionDelete = (transactionIndex: number) => {
+    setAppliedTemplate(null);
     rowKeysRef.current.splice(transactionIndex, 1);
     const updatedTransactions = [...transactions];
     updatedTransactions.splice(transactionIndex, 1);
@@ -347,6 +357,7 @@ function AddActivityForm({
 
   // Add a new transaction
   const addTransaction = React.useCallback(() => {
+    setAppliedTemplate(null);
     rowKeysRef.current.push(crypto.randomUUID());
     const { fromAccount, toAccount } = guessBestTransaction({
       movement,
@@ -467,21 +478,24 @@ function AddActivityForm({
       }),
     };
 
+    const transactionVariables = newActivity.transactions.map((t) => {
+      const source = transactionsWithIds.find((s) => s.id === t.id);
+      return {
+        ...t,
+        fundMoves: (source?.fundMoves ?? []).map((move) => ({
+          id: move.id,
+          fromFund: move.fromFund,
+          toFund: move.toFund,
+          amount: move.amount,
+          note: move.note,
+        })),
+      };
+    });
     const variables = {
       ...newActivity,
-      transactions: newActivity.transactions.map((t) => {
-        const source = transactionsWithIds.find((s) => s.id === t.id);
-        return {
-          ...t,
-          fundMoves: (source?.fundMoves ?? []).map((move) => ({
-            id: move.id,
-            fromFund: move.fromFund,
-            toFund: move.toFund,
-            amount: move.amount,
-            note: move.note,
-          })),
-        };
-      }),
+      transactions: appliedTemplate ? undefined : transactionVariables,
+      templateId: appliedTemplate?.id,
+      amount: appliedTemplate?.amount,
     };
 
     mutate({
@@ -755,39 +769,40 @@ function AddActivityForm({
                   baseAmount={
                     movement ? Math.abs(movement.amount) : transactionsSum
                   }
-                  onApplyTemplate={(newTransactions) => {
-                    // The template replaces every row: fresh keys, so each
-                    // lands as a new row
+                  onApplyTemplate={(
+                    template: TransactionTemplate,
+                    baseAmount: number,
+                  ) => {
+                    const newTransactions =
+                      scaleTransactionTemplateTransactions(
+                        template.transactions,
+                        baseAmount,
+                      );
+                    setAppliedTemplate({ id: template.id, amount: baseAmount });
                     rowKeysRef.current = newTransactions.map(() =>
                       crypto.randomUUID(),
                     );
                     setValue(
                       "transactions",
-                      newTransactions.map((t) => ({
-                        fromAccount: t.fromAccount,
-                        fromAsset: t.fromAsset || null,
-                        fromCounterparty: t.fromCounterparty || null,
-                        fromInvestment: t.fromInvestment || null,
-                        fromQuantity: t.fromQuantity ?? null,
-                        toAccount: t.toAccount,
-                        toAsset: t.toAsset || null,
-                        toCounterparty: t.toCounterparty || null,
-                        toInvestment: t.toInvestment || null,
-                        toQuantity: t.toQuantity ?? null,
-                        amount: t.amount,
-                        // Template rows without legs classify into their
-                        // accounts' default funds, like a fresh row
-                        fundMoves:
-                          t.fundMoves && t.fundMoves.length > 0
-                            ? t.fundMoves
-                            : classifyFundMoves({
-                                fromAccount: t.fromAccount,
-                                toAccount: t.toAccount,
-                                amount: t.amount,
-                                accounts,
-                                defaultFundByAccount,
-                                date: date ?? new Date(),
-                              }),
+                      newTransactions.map((transaction) => ({
+                        fromAccount: transaction.fromAccount,
+                        fromAsset: transaction.fromAsset || null,
+                        fromCounterparty: transaction.fromCounterparty || null,
+                        fromInvestment: transaction.fromInvestment || null,
+                        fromQuantity: transaction.fromQuantity ?? null,
+                        toAccount: transaction.toAccount,
+                        toAsset: transaction.toAsset || null,
+                        toCounterparty: transaction.toCounterparty || null,
+                        toInvestment: transaction.toInvestment || null,
+                        toQuantity: transaction.toQuantity ?? null,
+                        amount: transaction.amount,
+                        fundMoves: (transaction.fundMoves ?? []).map(
+                          (move) => ({
+                            ...move,
+                            date: date ?? new Date(),
+                            transaction: null,
+                          }),
+                        ),
                       })),
                     );
                   }}

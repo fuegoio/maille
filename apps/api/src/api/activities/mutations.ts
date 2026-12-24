@@ -111,6 +111,14 @@ export const registerActivitiesMutations = () => {
           type: [TransactionInput],
           required: false,
         }),
+        templateId: t.arg({
+          type: "String",
+          required: false,
+        }),
+        amount: t.arg({
+          type: "Float",
+          required: false,
+        }),
         movement: t.arg({
           type: ActivityMovementInput,
           required: false,

@@ -141,36 +141,63 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
         "from `fromAccount` to `toAccount`. For an expense paid from a bank account: from the " +
         "bank account to an expense account. For income: from a revenue account to the bank " +
         "account. `fundMoves` optionally pins parts of the amount to funds (e.g. fromFund for an " +
-        "expense); the unallocated remainder stays untracked. Optionally reconciles a movement " +
+        "expense); the unallocated remainder stays untracked. Alternatively, pass `templateId` " +
+        "to create the activity from a transaction template: `amount` is then the base amount " +
+        "scaling the template's normalized proportions, and `fromAccount`/`toAccount`/`fundMoves` " +
+        "must be omitted (they come from the template). Optionally reconciles a movement " +
         "with it in the same call. If the bank movement does not exist yet, create it with " +
         "`create_movement` first — an activity without a linked movement stays incomplete.",
-      inputSchema: z.object({
-        id: NewId,
-        name: z.string().min(1),
-        description: z.string().optional(),
-        date: IsoDate,
-        amount: z.number().positive(),
-        fromAccount: Id,
-        toAccount: Id,
-        fundMoves: z
-          .array(FundMoveLeg)
-          .optional()
-          .describe(
-            "Fund legs for the activity's transaction, e.g. [{ fromFund: '<fund-id>', amount }] " +
-              "to draw the expense from a fund. Legs must not exceed the amount in total.",
+      inputSchema: z
+        .object({
+          id: NewId,
+          name: z.string().min(1),
+          description: z.string().optional(),
+          date: IsoDate,
+          amount: z
+            .number()
+            .positive()
+            .describe(
+              "Transaction amount, always positive. When templateId is supplied, the base " +
+                "amount scaling the template's normalized proportions.",
+            ),
+          templateId: Id.optional().describe(
+            "Optional transaction template to instantiate instead of a manual transaction. " +
+              "When supplied, the mutation receives templateId + amount and no transactions; " +
+              "fromAccount, toAccount and fundMoves must be omitted (they come from the template).",
           ),
-        category: Id.optional(),
-        subcategory: Id.optional(),
-        project: Id.optional(),
-        movement: z
-          .object({
-            id: Id.describe("Movement to reconcile with the new activity."),
-            amount: z
-              .number()
-              .describe("Part of the movement attributed to this activity, with its sign."),
-          })
-          .optional(),
-      }),
+          fromAccount: Id.optional().describe("Required unless templateId is supplied."),
+          toAccount: Id.optional().describe("Required unless templateId is supplied."),
+          fundMoves: z
+            .array(FundMoveLeg)
+            .optional()
+            .describe(
+              "Fund legs for the activity's transaction, e.g. [{ fromFund: '<fund-id>', amount }] " +
+                "to draw the expense from a fund. Legs must not exceed the amount in total. " +
+                "Omit when templateId is supplied.",
+            ),
+          category: Id.optional(),
+          subcategory: Id.optional(),
+          project: Id.optional(),
+          movement: z
+            .object({
+              id: Id.describe("Movement to reconcile with the new activity."),
+              amount: z
+                .number()
+                .describe("Part of the movement attributed to this activity, with its sign."),
+            })
+            .optional(),
+        })
+        .refine((a) => Boolean(a.templateId || (a.fromAccount && a.toAccount)), {
+          message: "fromAccount and toAccount are required when templateId is not supplied.",
+        })
+        .refine((a) => !a.templateId || !a.fundMoves?.length, {
+          message:
+            "fundMoves cannot be combined with templateId: fund legs come from the template.",
+        })
+        .refine((a) => !a.templateId || (!a.fromAccount && !a.toAccount), {
+          message:
+            "fromAccount and toAccount cannot be combined with templateId: accounts come from the template.",
+        }),
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async (args) => {
@@ -189,13 +216,35 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
           return text({ ...found, idempotent: true });
         }
       }
+      let transactions: Record<string, unknown>[] | undefined;
+      let templateId: string | undefined;
+      let amount: number | undefined;
+      if (args.templateId) {
+        templateId = args.templateId;
+        amount = args.amount;
+      } else {
+        if (!args.fromAccount || !args.toAccount) {
+          throw new Error(
+            "fromAccount and toAccount are required when templateId is not supplied.",
+          );
+        }
+        transactions = [
+          {
+            id: crypto.randomUUID(),
+            amount: args.amount,
+            fromAccount: args.fromAccount,
+            toAccount: args.toAccount,
+            fundMoves: withLegIds(args.fundMoves),
+          },
+        ];
+      }
       const { createActivity } = await gql<{ createActivity: unknown }>(
         `mutation CreateActivity($id: String!, $name: String!, $description: String, $date: Date!,
           $category: String, $subcategory: String, $project: String,
-          $transactions: [TransactionInput!], $movement: ActivityMovementInput) {
+          $transactions: [TransactionInput!], $templateId: String, $amount: Float, $movement: ActivityMovementInput) {
           createActivity(id: $id, name: $name, description: $description, date: $date,
             category: $category, subcategory: $subcategory, project: $project,
-            transactions: $transactions, movement: $movement) { ${ACTIVITY} }
+            transactions: $transactions, templateId: $templateId, amount: $amount, movement: $movement) { ${ACTIVITY} }
         }`,
         {
           id,
@@ -205,15 +254,9 @@ export function registerActivitiesWriteTools(server: McpServer, gql: Gql) {
           category: args.category,
           subcategory: args.subcategory,
           project: args.project,
-          transactions: [
-            {
-              id: crypto.randomUUID(),
-              amount: args.amount,
-              fromAccount: args.fromAccount,
-              toAccount: args.toAccount,
-              fundMoves: withLegIds(args.fundMoves),
-            },
-          ],
+          transactions,
+          templateId,
+          amount,
           movement: args.movement
             ? { id: crypto.randomUUID(), movement: args.movement.id, amount: args.movement.amount }
             : undefined,

@@ -1,4 +1,6 @@
-import { type Transaction } from "@maille/core/activities";
+import type { Transaction } from "@maille/core/activities";
+import type { TransactionTemplate } from "@maille/core/transactions";
+
 import {
   Trash2,
   LayersPlus,
@@ -8,6 +10,8 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { useTemplateMutations } from "@/components/transactions/templates/mutations";
+import { SaveTemplateDialog } from "@/components/transactions/templates/save-template-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,15 +25,13 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useTemplates } from "@/stores/templates";
-
-import { SaveTemplateDialog } from "./save-template-dialog";
+import { useTemplates } from "@/stores/transactions/templates";
 
 interface TransactionDropdownProps {
   transactions: Omit<Transaction, "id">[];
   baseAmount: number;
   onAddTransaction: () => void;
-  onApplyTemplate: (transactions: Omit<Transaction, "id">[]) => void;
+  onApplyTemplate: (template: TransactionTemplate, baseAmount: number) => void;
 }
 
 export function TransactionDropdown({
@@ -38,27 +40,21 @@ export function TransactionDropdown({
   onAddTransaction,
   onApplyTemplate,
 }: TransactionDropdownProps) {
-  const { templates, deleteTemplate } = useTemplates();
+  const templates = useTemplates((state) => state.templates);
+  const { deleteTemplate } = useTemplateMutations();
   const [showSaveDialog, setShowSaveDialog] = React.useState(false);
 
   const handleSaveTemplate = () => {
     setShowSaveDialog(true);
   };
 
-  const handleApplyTemplate = (templateId: string) => {
-    const template = templates.find((t) => t.id === templateId);
-    if (!template) return;
-
-    const transactions = template.transactions.map((t) => ({
-      ...t,
-      amount: t.amount * baseAmount,
-    }));
-
-    onApplyTemplate(transactions);
+  const handleApplyTemplate = (template: TransactionTemplate) => {
+    onApplyTemplate(template, baseAmount);
   };
 
   const handleDeleteTemplate = (templateId: string) => {
-    deleteTemplate(templateId);
+    const template = templates.find((item) => item.id === templateId);
+    if (template) deleteTemplate(template);
   };
 
   return (
@@ -82,7 +78,8 @@ export function TransactionDropdown({
                 <DropdownMenuSubTrigger>{template.name}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem
-                    onClick={() => handleApplyTemplate(template.id)}
+                    disabled={baseAmount <= 0}
+                    onClick={() => handleApplyTemplate(template)}
                   >
                     <CornerRightDown />
                     <span>Apply template</span>
@@ -104,7 +101,10 @@ export function TransactionDropdown({
             )}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleSaveTemplate}>
+          <DropdownMenuItem
+            disabled={baseAmount <= 0}
+            onClick={handleSaveTemplate}
+          >
             <LayersPlus className="h-4 w-4" />
             <span>Save as template</span>
           </DropdownMenuItem>

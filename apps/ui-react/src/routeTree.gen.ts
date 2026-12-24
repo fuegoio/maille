@@ -15,6 +15,7 @@ import { Route as DeviceRouteImport } from './routes/device'
 import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects/index'
 import { Route as AuthenticatedMovementsIndexRouteImport } from './routes/_authenticated/movements/index'
 import { Route as AuthenticatedMonthsIndexRouteImport } from './routes/_authenticated/months/index'
@@ -64,6 +65,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedProjectsIndexRoute =
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/accounts/$id': typeof AuthenticatedAccountsIdRoute
   '/activities/$id': typeof AuthenticatedActivitiesIdRoute
   '/activities/to-reconciliate': typeof AuthenticatedActivitiesToReconciliateRoute
@@ -221,6 +228,7 @@ export interface FileRoutesByTo {
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/': typeof AuthenticatedIndexRoute
   '/accounts/$id': typeof AuthenticatedAccountsIdRoute
   '/activities/$id': typeof AuthenticatedActivitiesIdRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/accounts/$id': typeof AuthenticatedAccountsIdRoute
   '/_authenticated/activities/$id': typeof AuthenticatedActivitiesIdRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/device'
     | '/login'
     | '/signup'
+    | '/settings'
     | '/accounts/$id'
     | '/activities/$id'
     | '/activities/to-reconciliate'
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/device'
     | '/login'
     | '/signup'
+    | '/settings'
     | '/'
     | '/accounts/$id'
     | '/activities/$id'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/device'
     | '/login'
     | '/signup'
+    | '/_authenticated/settings'
     | '/_authenticated/'
     | '/_authenticated/accounts/$id'
     | '/_authenticated/activities/$id'
@@ -412,6 +424,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/projects/': {
@@ -565,6 +584,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAccountsIdRoute: typeof AuthenticatedAccountsIdRoute
   AuthenticatedActivitiesIdRoute: typeof AuthenticatedActivitiesIdRoute
@@ -590,6 +610,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAccountsIdRoute: AuthenticatedAccountsIdRoute,
   AuthenticatedActivitiesIdRoute: AuthenticatedActivitiesIdRoute,

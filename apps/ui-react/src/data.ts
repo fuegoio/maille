@@ -9,9 +9,11 @@ import type { ViewResource } from "@maille/core/views";
 
 import { AccountType } from "@maille/core/accounts";
 import { parseViewConfig } from "@maille/core/views";
+import { toast } from "sonner";
 
 import { graphql } from "./gql";
 import { graphqlClient } from "./gql/client";
+import { migrateLegacyTransactionTemplates } from "./lib/legacy-transaction-templates";
 import { useAccounts } from "./stores/accounts";
 import { useActivities } from "./stores/activities";
 import { useAssets } from "./stores/assets";
@@ -24,6 +26,7 @@ import { useInvestments } from "./stores/investments";
 import { useMovements } from "./stores/movements";
 import { useProjects } from "./stores/projects";
 import { useSync } from "./stores/sync";
+import { useTemplates } from "./stores/transactions/templates";
 
 type SerializedHistoryEntryData = {
   id: string;
@@ -264,6 +267,33 @@ const userDataQuery = graphql(/* GraphQL */ `
       config
       createdAt
     }
+
+    transactionTemplates {
+      id
+      name
+      createdAt
+      updatedAt
+      transactions {
+        amount
+        fromAccount
+        fromAsset
+        fromCounterparty
+        fromInvestment
+        fromQuantity
+        toAccount
+        toAsset
+        toCounterparty
+        toInvestment
+        toQuantity
+        fundMoves {
+          id
+          fromFund
+          toFund
+          amount
+          note
+        }
+      }
+    }
   }
 `);
 
@@ -416,6 +446,20 @@ export const fetchUserData = async () => {
     })),
   );
 
+  useTemplates.getState().setTemplates(userData.transactionTemplates);
+  const legacyMigration = await migrateLegacyTransactionTemplates(
+    undefined,
+    new Set(userData.transactionTemplates.map((template) => template.id)),
+  );
+  if (legacyMigration.pending > 0) {
+    toast.warning("Legacy transaction templates need attention", {
+      description:
+        legacyMigration.failures.length > 0
+          ? "Failed templates are preserved in this browser. Open Settings to retry them."
+          : "Open Settings to finish migrating templates with fund legs.",
+    });
+  }
+
   return userData;
 };
 
@@ -438,4 +482,5 @@ export const clearAllStores = () => {
   useProjects.setState({ projects: [] });
   useFunds.setState({ funds: [], fundAllocations: [] });
   useCustomViews.setState({ views: [] });
+  useTemplates.setState({ templates: [], pendingMutations: [] });
 };
