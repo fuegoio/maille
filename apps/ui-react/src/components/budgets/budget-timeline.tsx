@@ -49,6 +49,9 @@ interface BudgetTimelineProps {
 /**
  * The budget's period timeline: actuals for past and current periods,
  * projections for future ones. Each period can carry a one-off override.
+ * The columns split into two groups separated by a vertical rule:
+ * actuals (allowance, spent, carried, remaining) then the projection
+ * (planned, projected).
  */
 export function BudgetTimeline({ budget }: BudgetTimelineProps) {
   const mutate = useSync((state) => state.mutate);
@@ -132,11 +135,12 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
           </div>
           <div className="w-24 text-right">Allowance</div>
           <div className="w-24 text-right">Spent</div>
-          <div className="w-24 text-right">Planned</div>
           {budget.carryoverWindow !== 1 && (
             <div className="w-24 text-right">Carried</div>
           )}
           <div className="w-24 text-right">Remaining</div>
+          <div className="mx-2 w-px shrink-0 self-stretch bg-border" />
+          <div className="w-24 text-right">Planned</div>
           <div className="w-24 text-right">Projected</div>
           <div className="w-20" />
         </div>
@@ -199,9 +203,6 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
               >
                 {currencyFormatter.format(row.spent)}
               </div>
-              <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
-                {currencyFormatter.format(row.planned)}
-              </div>
               {budget.carryoverWindow !== 1 && (
                 <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(row.carriedOver)}
@@ -214,6 +215,10 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
                 )}
               >
                 {currencyFormatter.format(row.remaining)}
+              </div>
+              <div className="mx-2 w-px shrink-0 self-stretch bg-border" />
+              <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
+                {currencyFormatter.format(row.planned)}
               </div>
               <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                 {currencyFormatter.format(row.projected)}

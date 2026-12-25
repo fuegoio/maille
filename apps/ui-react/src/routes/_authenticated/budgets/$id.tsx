@@ -130,12 +130,6 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-muted-foreground">Planned</div>
-                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
-                  {currencyFormatter.format(row.planned)}
-                </div>
-              </div>
-              <div className="text-right">
                 <div className="text-xs text-muted-foreground">Remaining</div>
                 <div
                   className={cn(
@@ -144,6 +138,19 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
                   )}
                 >
                   {currencyFormatter.format(row.remaining)}
+                </div>
+              </div>
+              <div className="w-px self-stretch bg-border" />
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">Planned</div>
+                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
+                  {currencyFormatter.format(row.planned)}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">Projected</div>
+                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
+                  {currencyFormatter.format(row.projected)}
                 </div>
               </div>
             </div>
