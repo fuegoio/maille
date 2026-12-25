@@ -16,10 +16,15 @@ import {
   getActivityTypeTotalForMonth,
 } from "@/logic/activities";
 import {
+  getMonthSummaryCategories,
+  useBudgetActivities,
+} from "@/logic/budgets";
+import {
   ACTIVITY_TYPES_COLOR,
   ACTIVITY_TYPES_NAME,
   useActivities,
 } from "@/stores/activities";
+import { useBudgets } from "@/stores/budgets";
 
 import { MonthActivityCategoryLine } from "./month-activity-category-line";
 
@@ -36,23 +41,23 @@ export function MonthActivitiesSummary({
 }: MonthActivitiesSummaryProps) {
   const categories = useActivities((state) => state.activityCategories);
   const activities = useActivities((state) => state.activities);
+  const budgets = useBudgets((state) => state.budgets);
+  const budgetActivities = useBudgetActivities();
   const currencyFormatter = useCurrencyFormatter();
 
   // Types are derived from the accounts, not a property of categories, so a
   // category joins a type's section whenever one of its activities carries
-  // that type — the same category can appear under several types.
+  // that type — the same category can appear under several types. A category
+  // watched by a month budget joins too, even before anything is spent.
   const getCategories = (activityType: ActivityType) =>
-    categories
-      .filter((category) =>
-        activities.some(
-          (a) =>
-            a.category === category.id &&
-            a.types.includes(activityType) &&
-            a.date.getMonth() === monthDate.getMonth() &&
-            a.date.getFullYear() === monthDate.getFullYear(),
-        ),
-      )
-      .sort((a, b) => a.name.localeCompare(b.name));
+    getMonthSummaryCategories(
+      categories,
+      activities,
+      budgets,
+      budgetActivities,
+      monthDate,
+      activityType,
+    );
 
   const getTypeTotal = (activityType: ActivityType) =>
     getActivityTypeTotalForMonth({

@@ -85,6 +85,13 @@ export function MonthActivityCategoryLine({
     activitiesFilters.category === category.id &&
     activitiesFilters.activityType === activityType;
 
+  // The subcategory breakdown only expands when a subcategory actually
+  // carries an amount this month — a budget-only category has nothing
+  // to break down yet.
+  const hasVisibleSubcategories = categorySubcategories.some(
+    (subcategory) => subcategoriesValues[subcategory.id] !== 0,
+  );
+
   const selectCategoryToFilterActivities = () => {
     onActivitiesFiltersChange({
       activityType: isCategoryFiltered ? undefined : activityType,
@@ -120,7 +127,7 @@ export function MonthActivityCategoryLine({
         onClick={selectCategoryToFilterActivities}
       >
         <div className={cn("group flex items-center text-xs font-medium")}>
-          {categorySubcategories.length > 0 && (
+          {hasVisibleSubcategories && (
             <Button
               variant="ghost"
               size="icon"
@@ -140,7 +147,7 @@ export function MonthActivityCategoryLine({
           <span
             className={cn(
               "mr-2",
-              categorySubcategories.length > 0 ? "group-hover:hidden" : "",
+              hasVisibleSubcategories ? "group-hover:hidden" : "",
             )}
           >
             <EntityIcon value={category.emoji} color={category.color} />

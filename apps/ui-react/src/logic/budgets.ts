@@ -1,6 +1,10 @@
 import type { Account } from "@maille/core/accounts";
 
-import { ActivityType, type Activity } from "@maille/core/activities";
+import {
+  ActivityType,
+  type Activity,
+  type ActivityCategory,
+} from "@maille/core/activities";
 import {
   budgetPeriodEnd,
   computeBudgetSeries,
@@ -245,5 +249,40 @@ export const useMonthBudgetRows = (
     [budgets, activities, monthDate, type, category],
   );
 };
+
+/**
+ * The categories of a month summary type section: those with activities of
+ * the type in the month, plus those watched by a month-based budget for the
+ * (type, category) pair — a budgeted category stays visible even before
+ * anything is spent. Whole-type budgets (no category) only mark the type
+ * header row, never a category. Sorted by name.
+ */
+export const getMonthSummaryCategories = (
+  categories: ActivityCategory[],
+  activities: Activity[],
+  budgets: BudgetDetails[],
+  budgetActivities: BudgetActivity[],
+  monthDate: Date,
+  type: ActivityType,
+): ActivityCategory[] =>
+  categories
+    .filter(
+      (category) =>
+        activities.some(
+          (activity) =>
+            activity.category === category.id &&
+            activity.types.includes(type) &&
+            activity.date.getMonth() === monthDate.getMonth() &&
+            activity.date.getFullYear() === monthDate.getFullYear(),
+        ) ||
+        getMonthBudgetRows(
+          budgets,
+          budgetActivities,
+          monthDate,
+          type,
+          category.id,
+        ).length > 0,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 
 export { budgetPeriodEnd };
