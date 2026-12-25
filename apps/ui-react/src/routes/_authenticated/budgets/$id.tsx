@@ -19,9 +19,11 @@ import { cn } from "@/lib/utils";
 import {
   BUDGET_PERIOD_LABELS,
   BUDGET_TYPE_LABELS,
+  SPENT_TONE_CLASS,
   computeCurrentRow,
   getBudgetLabel,
   getBudgetStatus,
+  getSpentTone,
   getUtilization,
   useBudgetActivities,
 } from "@/logic/budgets";
@@ -118,7 +120,12 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
             <div className="flex items-center gap-6">
               <div className="text-right">
                 <div className="text-xs text-muted-foreground">Spent</div>
-                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
+                <div
+                  className={cn(
+                    "font-mono text-sm whitespace-nowrap tabular-nums",
+                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                  )}
+                >
                   {currencyFormatter.format(row.spent)}
                 </div>
               </div>

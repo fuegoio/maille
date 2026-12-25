@@ -24,9 +24,11 @@ import { BudgetIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import {
   BUDGET_PERIOD_LABELS,
+  SPENT_TONE_CLASS,
   computeCurrentRow,
   getBudgetLabel,
   getBudgetStatus,
+  getSpentTone,
   getUtilization,
   useBudgetActivities,
 } from "@/logic/budgets";
@@ -138,7 +140,12 @@ export function BudgetsTable() {
                     row.allowance + row.carriedOver + row.adjustments,
                   )}
                 </div>
-                <div className="hidden w-32 text-right font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums lg:block">
+                <div
+                  className={cn(
+                    "hidden w-32 text-right font-mono text-sm whitespace-nowrap tabular-nums lg:block",
+                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                  )}
+                >
                   {currencyFormatter.format(row.spent)}
                 </div>
                 <div

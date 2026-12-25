@@ -30,8 +30,10 @@ import { getGraphQLDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
   BUDGET_PERIOD_NOUNS,
+  SPENT_TONE_CLASS,
   computeRows,
   formatPeriodStart,
+  getSpentTone,
   useBudgetActivities,
 } from "@/logic/budgets";
 import {
@@ -187,7 +189,15 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
               <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                 {currencyFormatter.format(row.allowance)}
               </div>
-              <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
+              <div
+                className={cn(
+                  "w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums",
+                  // Future rows stay uniformly dimmed; only past and
+                  // current periods carry the spent tone.
+                  !isFuture &&
+                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                )}
+              >
                 {currencyFormatter.format(row.spent)}
               </div>
               <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
