@@ -17,13 +17,13 @@ import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn } from "@/lib/utils";
 import {
+  BALANCE_TONE_CLASS,
   BUDGET_PERIOD_LABELS,
   BUDGET_TYPE_LABELS,
-  SPENT_TONE_CLASS,
   computeCurrentRow,
+  getBalanceTone,
   getBudgetLabel,
   getBudgetStatus,
-  getSpentTone,
   getUtilization,
   useBudgetActivities,
 } from "@/logic/budgets";
@@ -120,12 +120,7 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
             <div className="flex items-center gap-6">
               <div className="text-right">
                 <div className="text-xs text-muted-foreground">Spent</div>
-                <div
-                  className={cn(
-                    "font-mono text-sm whitespace-nowrap tabular-nums",
-                    SPENT_TONE_CLASS[getSpentTone(row)],
-                  )}
-                >
+                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
                   {currencyFormatter.format(row.spent)}
                 </div>
               </div>
@@ -134,7 +129,7 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
                 <div
                   className={cn(
                     "font-mono text-sm font-medium whitespace-nowrap tabular-nums",
-                    row.remaining < 0 && "text-destructive",
+                    BALANCE_TONE_CLASS[getBalanceTone(row.remaining)],
                   )}
                 >
                   {currencyFormatter.format(row.remaining)}
@@ -149,7 +144,12 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
               </div>
               <div className="text-right">
                 <div className="text-xs text-muted-foreground">Projected</div>
-                <div className="font-mono text-sm whitespace-nowrap tabular-nums">
+                <div
+                  className={cn(
+                    "font-mono text-sm whitespace-nowrap tabular-nums",
+                    BALANCE_TONE_CLASS[getBalanceTone(row.projected)],
+                  )}
+                >
                   {currencyFormatter.format(row.projected)}
                 </div>
               </div>

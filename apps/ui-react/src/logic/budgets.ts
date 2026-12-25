@@ -188,17 +188,16 @@ export const getBudgetStatus = (
 };
 
 /**
- * The semantic tone of a spent amount against the available allowance:
- * "good" renders green when spent is within it, "bad" renders red when
- * spent exceeds it. The rule is the same for every activity type.
+ * The semantic tone of a balance: "good" renders green when the amount is
+ * positive or zero (within the allowance), "bad" renders red when it is
+ * negative (over it). Used for remaining and projected — spent itself
+ * stays neutral.
  */
-export const getSpentTone = (row: BudgetPeriodRow): "good" | "bad" => {
-  const available = row.allowance + row.carriedOver + row.adjustments;
-  return row.spent > available ? "bad" : "good";
-};
+export const getBalanceTone = (amount: number): "good" | "bad" =>
+  amount < 0 ? "bad" : "good";
 
-/** The text class for a spent tone: the product's positive green or red. */
-export const SPENT_TONE_CLASS: Record<"good" | "bad", string> = {
+/** The text class for a balance tone: the product's positive green or red. */
+export const BALANCE_TONE_CLASS: Record<"good" | "bad", string> = {
   good: "text-activity-revenue",
   bad: "text-destructive",
 };

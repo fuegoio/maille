@@ -29,11 +29,11 @@ import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { getGraphQLDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
+  BALANCE_TONE_CLASS,
   BUDGET_PERIOD_NOUNS,
-  SPENT_TONE_CLASS,
   computeRows,
   formatPeriodStart,
-  getSpentTone,
+  getBalanceTone,
   useBudgetActivities,
 } from "@/logic/budgets";
 import {
@@ -193,14 +193,7 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
               <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                 {currencyFormatter.format(row.allowance)}
               </div>
-              <div
-                className={cn(
-                  "w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums",
-                  // Future rows stay uniformly dimmed; only past and
-                  // current periods carry the spent tone.
-                  !isFuture && SPENT_TONE_CLASS[getSpentTone(row)],
-                )}
-              >
+              <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                 {currencyFormatter.format(row.spent)}
               </div>
               {budget.carryoverWindow !== 1 && (
@@ -211,7 +204,10 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
               <div
                 className={cn(
                   "w-24 text-right font-mono text-sm font-medium whitespace-nowrap tabular-nums",
-                  row.remaining < 0 && "text-destructive",
+                  // Future rows stay uniformly dimmed; only past and
+                  // current periods carry the balance tone.
+                  !isFuture &&
+                    BALANCE_TONE_CLASS[getBalanceTone(row.remaining)],
                 )}
               >
                 {currencyFormatter.format(row.remaining)}
@@ -220,7 +216,13 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
               <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
                 {currencyFormatter.format(row.planned)}
               </div>
-              <div className="w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums">
+              <div
+                className={cn(
+                  "w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums",
+                  !isFuture &&
+                    BALANCE_TONE_CLASS[getBalanceTone(row.projected)],
+                )}
+              >
                 {currencyFormatter.format(row.projected)}
               </div>
               <div className="flex w-20 justify-end">
