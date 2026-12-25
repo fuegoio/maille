@@ -189,18 +189,11 @@ export const getBudgetStatus = (
 
 /**
  * The semantic tone of a spent amount against the available allowance:
- * "good" renders green, "bad" renders red. Expenses are good under the
- * allowance and bad over it; revenue inverts the polarity — reaching the
- * target is the goal, so meeting it is good and falling short is bad.
+ * "good" renders green when spent is within it, "bad" renders red when
+ * spent exceeds it. The rule is the same for every activity type.
  */
-export const getSpentTone = (
-  row: BudgetPeriodRow,
-  type: ActivityType,
-): "good" | "bad" => {
+export const getSpentTone = (row: BudgetPeriodRow): "good" | "bad" => {
   const available = row.allowance + row.carriedOver + row.adjustments;
-  if (type === ActivityType.REVENUE) {
-    return row.spent >= available ? "good" : "bad";
-  }
   return row.spent > available ? "bad" : "good";
 };
 

@@ -1,6 +1,5 @@
 import type { BudgetPeriodRow } from "@maille/core/budgets";
 
-import { ActivityType } from "@maille/core/activities";
 import { describe, expect, it } from "vitest";
 
 import { getSpentTone } from "./budgets";
@@ -19,45 +18,24 @@ const row = (partial: Partial<BudgetPeriodRow> = {}): BudgetPeriodRow => ({
 });
 
 describe("getSpentTone", () => {
-  it("marks an expense under the available allowance as good", () => {
-    expect(getSpentTone(row({ spent: 140 }), ActivityType.EXPENSE)).toBe(
-      "good",
-    );
+  it("marks spent under the available allowance as good", () => {
+    expect(getSpentTone(row({ spent: 140 }))).toBe("good");
   });
 
-  it("marks an expense at the allowance as good", () => {
-    expect(getSpentTone(row({ spent: 300 }), ActivityType.EXPENSE)).toBe(
-      "good",
-    );
+  it("marks spent at the allowance as good", () => {
+    expect(getSpentTone(row({ spent: 300 }))).toBe("good");
   });
 
-  it("marks an expense over the available allowance as bad", () => {
-    expect(getSpentTone(row({ spent: 350 }), ActivityType.EXPENSE)).toBe("bad");
+  it("marks spent over the available allowance as bad", () => {
+    expect(getSpentTone(row({ spent: 350 }))).toBe("bad");
+  });
+
+  it("marks zero spent against a large allowance as good", () => {
+    expect(getSpentTone(row({ spent: 0, allowance: 9000 }))).toBe("good");
   });
 
   it("counts carried over and adjustments in the available allowance", () => {
-    expect(
-      getSpentTone(row({ spent: 350, carriedOver: 100 }), ActivityType.EXPENSE),
-    ).toBe("good");
-    expect(
-      getSpentTone(
-        row({ spent: 350, adjustments: -100 }),
-        ActivityType.EXPENSE,
-      ),
-    ).toBe("bad");
-  });
-
-  it("inverts the polarity for revenue: meeting the target is good", () => {
-    expect(getSpentTone(row({ spent: 300 }), ActivityType.REVENUE)).toBe(
-      "good",
-    );
-    expect(getSpentTone(row({ spent: 450 }), ActivityType.REVENUE)).toBe(
-      "good",
-    );
-  });
-
-  it("marks revenue below the target as bad", () => {
-    expect(getSpentTone(row({ spent: 140 }), ActivityType.REVENUE)).toBe("bad");
-    expect(getSpentTone(row({ spent: 0 }), ActivityType.REVENUE)).toBe("bad");
+    expect(getSpentTone(row({ spent: 350, carriedOver: 100 }))).toBe("good");
+    expect(getSpentTone(row({ spent: 350, adjustments: -100 }))).toBe("bad");
   });
 });

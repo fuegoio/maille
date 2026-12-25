@@ -194,8 +194,7 @@ export function BudgetTimeline({ budget }: BudgetTimelineProps) {
                   "w-24 text-right font-mono text-sm whitespace-nowrap tabular-nums",
                   // Future rows stay uniformly dimmed; only past and
                   // current periods carry the spent tone.
-                  !isFuture &&
-                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                  !isFuture && SPENT_TONE_CLASS[getSpentTone(row)],
                 )}
               >
                 {currencyFormatter.format(row.spent)}

@@ -123,7 +123,7 @@ function BudgetPage({ budget }: { budget: BudgetDetails }) {
                 <div
                   className={cn(
                     "font-mono text-sm whitespace-nowrap tabular-nums",
-                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                    SPENT_TONE_CLASS[getSpentTone(row)],
                   )}
                 >
                   {currencyFormatter.format(row.spent)}

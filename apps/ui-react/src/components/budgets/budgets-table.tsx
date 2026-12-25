@@ -143,7 +143,7 @@ export function BudgetsTable() {
                 <div
                   className={cn(
                     "hidden w-32 text-right font-mono text-sm whitespace-nowrap tabular-nums lg:block",
-                    SPENT_TONE_CLASS[getSpentTone(row, budget.target.type)],
+                    SPENT_TONE_CLASS[getSpentTone(row)],
                   )}
                 >
                   {currencyFormatter.format(row.spent)}
