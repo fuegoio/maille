@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createStandardSchemaV1, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
-import z from "zod";
 
 import { FundSummary } from "@/components/funds/fund-summary";
 import {
@@ -28,14 +28,22 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { TransactionIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
-const searchParamsSchema = z.object({
+/** The summary panel's account filter, so it survives navigating away and back. */
+const filterParsers = {
+  account: parseAsString,
+};
+
+const searchParsers = {
   /** "transactions", or a custom view's id. */
-  view: z.string().optional(),
-});
+  view: parseAsString,
+  ...filterParsers,
+};
 
 export const Route = createFileRoute("/_authenticated/funds/untracked")({
   component: UntrackedFundPage,
-  validateSearch: searchParamsSchema,
+  validateSearch: createStandardSchemaV1(searchParsers, {
+    partialOutput: true,
+  }),
 });
 
 /** Untracked is the default fund: every null side of a fund move. */
@@ -45,7 +53,17 @@ function UntrackedFundPage() {
   const selectedTab = view ?? "transactions";
   const isMobile = useIsMobile();
   const [summaryOpen, setSummaryOpen] = useState(!isMobile);
-  const [accountFilter, setAccountFilter] = useState<string | null>(null);
+
+  // The summary panel's filter lives in the URL so it is still active after
+  // opening a transaction and going back.
+  const [{ account }, setFilters] = useQueryStates(filterParsers, {
+    history: "push",
+  });
+
+  const accountFilter = account ?? null;
+
+  const setAccountFilter = (value: string | undefined) =>
+    setFilters({ account: value ?? null });
 
   const viewScope = { kind: "fund", fundId: null } as const;
   const selectedCustomView = useSelectedView(viewScope, selectedTab);
@@ -196,7 +214,7 @@ function UntrackedFundPage() {
         <FundSummary
           fundId={null}
           accountFilter={accountFilter ?? undefined}
-          onAccountFilterChange={(account) => setAccountFilter(account ?? null)}
+          onAccountFilterChange={setAccountFilter}
         />
       </SummaryPanel>
     </SidebarInset>

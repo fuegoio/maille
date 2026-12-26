@@ -1,7 +1,13 @@
+import { ActivityType } from "@maille/core/activities";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { Calendar, CalendarCheck, CalendarClock } from "lucide-react";
+import {
+  createStandardSchemaV1,
+  parseAsString,
+  parseAsStringEnum,
+  useQueryStates,
+} from "nuqs";
 import { useState } from "react";
-import z from "zod";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
@@ -44,14 +50,27 @@ import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
 import { useMovements } from "@/stores/movements";
 
-const searchParamsSchema = z.object({
+/** The summary panel's filters, so they survive navigating away and back. */
+const filterParsers = {
+  type: parseAsStringEnum(Object.values(ActivityType)),
+  category: parseAsString,
+  subcategory: parseAsString,
+  account: parseAsString,
+  /** A fund id, or the "untracked" sentinel for Untracked (the null fund). */
+  fund: parseAsString,
+};
+
+const searchParsers = {
   /** "activities", "movements", or a custom view's id. */
-  view: z.string().optional(),
-});
+  view: parseAsString,
+  ...filterParsers,
+};
 
 export const Route = createFileRoute("/_authenticated/months/$month")({
   component: MonthPage,
-  validateSearch: searchParamsSchema,
+  validateSearch: createStandardSchemaV1(searchParsers, {
+    partialOutput: true,
+  }),
   loader: async ({ params }) => {
     if (params.month === "current") {
       const now = new Date();
@@ -95,9 +114,33 @@ function MonthPage() {
   const selectedCustomView = useSelectedView(viewScope, selectedTab);
   const { updateViewConfig } = useViewMutations();
 
-  const [activitiesFilters, setActivitiesFilters] = useState<ActivitiesFilters>(
-    {},
-  );
+  // The summary panel's filters live in the URL so they are still active
+  // after opening an activity and going back. The fund param carries its id
+  // or the "untracked" sentinel; null is Untracked.
+  const [{ type, category, subcategory, account, fund }, setFilters] =
+    useQueryStates(filterParsers, { history: "push" });
+
+  const activitiesFilters: ActivitiesFilters = {
+    activityType: type ?? undefined,
+    category: category ?? undefined,
+    subcategory: subcategory ?? undefined,
+    account: account ?? undefined,
+    fund: fund === null ? undefined : fund === "untracked" ? null : fund,
+  };
+
+  const setActivitiesFilters = (filters: ActivitiesFilters) =>
+    setFilters({
+      type: filters.activityType ?? null,
+      category: filters.category ?? null,
+      subcategory: filters.subcategory ?? null,
+      account: filters.account ?? null,
+      fund:
+        filters.fund === undefined
+          ? null
+          : filters.fund === null
+            ? "untracked"
+            : filters.fund,
+    });
 
   const isMobile = useIsMobile();
   const [summaryOpen, setSummaryOpen] = useState(!isMobile);
@@ -381,7 +424,7 @@ function MonthPage() {
               monthDate={monthDate}
               accountFilter={activitiesFilters.account}
               onAccountFilterChange={(account) =>
-                setActivitiesFilters((prev) => ({ ...prev, account }))
+                setActivitiesFilters({ ...activitiesFilters, account })
               }
             />
           </TabsContent>
@@ -391,7 +434,7 @@ function MonthPage() {
               monthDate={monthDate}
               fundFilter={activitiesFilters.fund}
               onFundFilterChange={(fund) =>
-                setActivitiesFilters((prev) => ({ ...prev, fund }))
+                setActivitiesFilters({ ...activitiesFilters, fund })
               }
             />
           </TabsContent>
