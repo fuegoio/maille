@@ -165,8 +165,8 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
         startingBalance: z.number().optional(),
         startingCashBalance: z.number().optional(),
         defaultFund: Id.optional().describe(
-          "Fund new transactions on this account classify into. Omit to leave it automatic: " +
-            "the fund holding the largest share of the account's balance.",
+          "Fund new transactions on this account classify into. Omit to leave the account " +
+            "without a default fund: new money on it stays untracked.",
         ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -199,9 +199,8 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
         defaultFund: Id.nullable()
           .optional()
           .describe(
-            "Fund new transactions on this account classify into. Pass null to clear a pinned " +
-              "fund and fall back to the automatic default (the fund holding the largest share " +
-              "of the account's balance). Omit to leave it unchanged.",
+            "Fund new transactions on this account classify into. Pass null to clear it, " +
+              "leaving new money on the account untracked. Omit to leave it unchanged.",
           ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

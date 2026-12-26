@@ -20,11 +20,10 @@ const account = (
   id: string,
   type: AccountType = AccountType.BANK_ACCOUNT,
   startingBalance = 0,
-): Pick<Account, "id" | "type" | "startingBalance" | "defaultFund"> => ({
+): Pick<Account, "id" | "type" | "startingBalance"> => ({
   id,
   type,
   startingBalance,
-  defaultFund: null,
 });
 
 const fund = (id: string, startDate: Date | null = null): Fund => ({

@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import { MotionItem, MotionList } from "@/components/ui/motion-list";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { Textarea } from "@/components/ui/textarea";
-import { useAccountDefaultFunds } from "@/hooks/use-account-default-funds";
 import { getGraphQLDate } from "@/lib/date";
 import {
   activityCreateHistoryEvent,
@@ -221,7 +220,6 @@ function AddActivityForm({
   const categories = useActivities((state) => state.activityCategories);
   const subcategories = useActivities((state) => state.activitySubcategories);
   const accounts = useAccounts((state) => state.accounts);
-  const defaultFundByAccount = useAccountDefaultFunds();
   const mutate = useSync((state) => state.mutate);
   const contextNavigate = useContextNavigate();
   const [appliedTemplate, setAppliedTemplate] = React.useState<{
@@ -266,7 +264,6 @@ function AddActivityForm({
         toAccount: bestTransaction.toAccount ?? "",
         amount: amount ?? 0,
         accounts,
-        defaultFundByAccount,
         date: initialFormDate,
       }),
     });
@@ -331,7 +328,6 @@ function AddActivityForm({
             toAccount: updateData.toAccount ?? current.toAccount,
             amount: newAmount,
             accounts,
-            defaultFundByAccount,
             date: date ?? new Date(),
           })
         : current.fundMoves?.map((move) => ({
@@ -394,20 +390,11 @@ function AddActivityForm({
           toAccount: toAccount || "",
           amount,
           accounts,
-          defaultFundByAccount,
           date: date ?? new Date(),
         }),
       },
     ]);
-  }, [
-    movement,
-    movements,
-    transactions,
-    setValue,
-    accounts,
-    defaultFundByAccount,
-    date,
-  ]);
+  }, [movement, movements, transactions, setValue, accounts, date]);
 
   // Handle form submission
   const onSubmit = (data: FormValues) => {
@@ -553,7 +540,6 @@ function AddActivityForm({
         toAccount: toAccount ?? "",
         amount: Math.abs(movement.amount),
         accounts,
-        defaultFundByAccount,
         date: activityDate,
       });
 
