@@ -42,7 +42,7 @@ export const FUND_COLOR_NAMES: Record<(typeof FUND_COLORS)[number], string> = {
  * Sum of moves leaving a fund (excluding internal balance-sheet flows).
  * fromFund = null means money entered from outside the tracked balance sheet.
  */
-export const getFundOutflows = (fundId: string, fundMoves: FundMove[]): number =>
+const getFundOutflows = (fundId: string, fundMoves: FundMove[]): number =>
   fundMoves.filter((m) => m.fromFund === fundId).reduce((total, m) => total + m.amount, 0);
 
 /**
@@ -51,7 +51,7 @@ export const getFundOutflows = (fundId: string, fundMoves: FundMove[]): number =
  * (e.g. an expense consuming the fund) — still counts as an inflow of the
  * receiving side being null, i.e. the move is a draw-down of fromFund.
  */
-export const getFundInflows = (fundId: string, fundMoves: FundMove[]): number =>
+const getFundInflows = (fundId: string, fundMoves: FundMove[]): number =>
   fundMoves.filter((m) => m.toFund === fundId).reduce((total, m) => total + m.amount, 0);
 
 /** Sum of a fund's opening allocations: the money earmarked at its start. */

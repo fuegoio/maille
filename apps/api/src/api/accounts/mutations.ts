@@ -23,6 +23,14 @@ const assertFundBelongsToUser = async (fundId: string, userId: string) => {
   return fund.id;
 };
 
+// Funds classify balance-sheet money only: expense and revenue accounts hold
+// no fund positions, so a default fund there would never be used.
+const assertDefaultFundAllowed = (type: AccountType) => {
+  if (type === AccountType.EXPENSE || type === AccountType.REVENUE) {
+    throw new GraphQLError("A default fund can only be set on balance accounts");
+  }
+};
+
 export const registerAccountsMutations = () => {
   builder.mutationField("createAccount", (t) =>
     t.field({
@@ -57,6 +65,9 @@ export const registerAccountsMutations = () => {
         const defaultFund = args.defaultFund
           ? await assertFundBelongsToUser(args.defaultFund, ctx.user.id)
           : null;
+        if (defaultFund) {
+          assertDefaultFundAllowed(accountType);
+        }
 
         const account = (
           await db
@@ -149,6 +160,9 @@ export const registerAccountsMutations = () => {
         if (args.defaultFund !== undefined) {
           // Null clears the pinned fund: new money on the account stays
           // untracked until a default fund is chosen again.
+          if (args.defaultFund) {
+            assertDefaultFundAllowed(account.type);
+          }
           accountUpdates.defaultFund = args.defaultFund
             ? await assertFundBelongsToUser(args.defaultFund, ctx.user.id)
             : null;
