@@ -147,8 +147,8 @@ export const registerAccountsMutations = () => {
           accountUpdates.movements = args.movements ?? undefined;
         }
         if (args.defaultFund !== undefined) {
-          // Null clears the pinned fund: the account falls back to the
-          // automatic default, the fund holding the largest share of it.
+          // Null clears the pinned fund: new money on the account stays
+          // untracked until a default fund is chosen again.
           accountUpdates.defaultFund = args.defaultFund
             ? await assertFundBelongsToUser(args.defaultFund, ctx.user.id)
             : null;

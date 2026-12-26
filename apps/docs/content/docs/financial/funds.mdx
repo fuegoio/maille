@@ -50,20 +50,18 @@ the tracked balance-sheet boundary:
 
 ## Default fund
 
-Each balance account has a **default fund**: the fund new transactions on that
-account classify into automatically, so an expense lands in the right purpose
-without you picking a fund every time.
+Each balance account can have a **default fund**: the fund new transactions on
+that account classify into automatically, so an expense lands in the right
+purpose without you picking a fund every time.
 
-The default fund is **automatic** unless you pin one: Maille derives it from
-the fund holding the largest share of the account's current balance. An account
-no fund claims has no default, and its new money stays Untracked.
+The default fund is **opt-in**. Pick one in the account's settings (**Default
+fund**), or set it over MCP as `defaultFund` on `create_account` and
+`update_account` (pass `null` to clear it); `get_ledger_overview` returns it.
+An account with no default fund leaves its new money **Untracked** until you
+assign a fund.
 
-You can pin a specific fund in the account's settings (**Default fund**), or
-clear the pin to return to automatic. Pinning is a classification default only
-— it does not move money or change the account's fund composition. The same
-field is available over MCP as `defaultFund` on `create_account` and
-`update_account` (pass `null` to clear it), and is returned by
-`get_ledger_overview`.
+The default fund is a classification default only — it does not move money or
+change the account's fund composition.
 
 ## Hierarchy
 

@@ -37,7 +37,6 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAutomaticAccountDefaultFunds } from "@/hooks/use-account-default-funds";
 import {
   deleteAccountMutation,
   updateAccountMutation,
@@ -79,12 +78,6 @@ export function AccountSettingsDialog({
   const mutate = useSync((state) => state.mutate);
   const user = useAuth((state) => state.user);
   const navigate = useNavigate();
-  const funds = useFunds((state) => state.funds);
-  const automaticDefaultFundId =
-    useAutomaticAccountDefaultFunds().get(account.id) ?? null;
-  const automaticDefaultFund = funds.find(
-    (fund) => fund.id === automaticDefaultFundId,
-  );
 
   // Funds cannot hold P&L money, so the opening allocation editor only
   // shows on balance accounts.
@@ -326,16 +319,13 @@ export function AccountSettingsDialog({
                         value={field.value ?? null}
                         onValueChange={field.onChange}
                         allowEmpty
-                        emptyLabel="Automatic"
+                        emptyLabel="No fund"
                       />
                     )}
                   />
                   <FieldDescription>
                     New transactions on this account classify into this fund.
-                    Automatic{" "}
-                    {automaticDefaultFund
-                      ? `classifies into ${automaticDefaultFund.name}, the fund holding the largest share of the balance.`
-                      : "leaves new money untracked: no fund holds any of this account's balance."}
+                    With no fund, new money stays untracked.
                   </FieldDescription>
                 </FieldContent>
               </Field>

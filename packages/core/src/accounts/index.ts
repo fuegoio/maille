@@ -44,7 +44,7 @@ export type Account = {
   movements: boolean;
   /**
    * The fund new transactions on this account classify into. Null means
-   * automatic: the fund holding the largest share of the account's balance.
+   * no default: new money on the account stays Untracked.
    */
   defaultFund: string | null;
   sharing: AccountSharing[];
