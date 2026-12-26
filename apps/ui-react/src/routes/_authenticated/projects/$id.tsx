@@ -1,9 +1,15 @@
 import type { Project } from "@maille/core/projects";
 
+import { ActivityType } from "@maille/core/activities";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { Settings } from "lucide-react";
+import {
+  createStandardSchemaV1,
+  parseAsString,
+  parseAsStringEnum,
+  useQueryStates,
+} from "nuqs";
 import { useState } from "react";
-import z from "zod";
 
 import type { ActivitiesFilters } from "@/types/activities";
 
@@ -39,14 +45,24 @@ import { cn } from "@/lib/utils";
 import { useActivities } from "@/stores/activities";
 import { useProjects } from "@/stores/projects";
 
-const searchParamsSchema = z.object({
+/** The summary panel's filters, so they survive navigating away and back. */
+const filterParsers = {
+  type: parseAsStringEnum(Object.values(ActivityType)),
+  category: parseAsString,
+  subcategory: parseAsString,
+};
+
+const searchParsers = {
   /** "activities", or a custom view's id. */
-  view: z.string().optional(),
-});
+  view: parseAsString,
+  ...filterParsers,
+};
 
 export const Route = createFileRoute("/_authenticated/projects/$id")({
   component: ProjectPageRoute,
-  validateSearch: searchParamsSchema,
+  validateSearch: createStandardSchemaV1(searchParsers, {
+    partialOutput: true,
+  }),
   loader: async ({ params }) => {
     const projects = useProjects.getState().projects;
     const project = projects.find((p) => p.id === params.id);
@@ -79,9 +95,26 @@ function ProjectPage({ project }: { project: Project }) {
   const isMobile = useIsMobile();
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(!isMobile);
-  const [activitiesFilters, setActivitiesFilters] = useState<ActivitiesFilters>(
-    {},
+
+  // The summary panel's filters live in the URL so they are still active
+  // after opening an activity and going back.
+  const [{ type, category, subcategory }, setFilters] = useQueryStates(
+    filterParsers,
+    { history: "push" },
   );
+
+  const activitiesFilters: ActivitiesFilters = {
+    activityType: type ?? undefined,
+    category: category ?? undefined,
+    subcategory: subcategory ?? undefined,
+  };
+
+  const setActivitiesFilters = (filters: ActivitiesFilters) =>
+    setFilters({
+      type: filters.activityType ?? null,
+      category: filters.category ?? null,
+      subcategory: filters.subcategory ?? null,
+    });
 
   const viewScope = { kind: "project", projectId } as const;
   const selectedCustomView = useSelectedView(viewScope, selectedTab);

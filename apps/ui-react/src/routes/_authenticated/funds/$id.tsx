@@ -2,8 +2,13 @@ import { getFundAncestors } from "@maille/core/funds";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus, Settings } from "lucide-react";
+import {
+  createStandardSchemaV1,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
 import { useMemo, useState } from "react";
-import z from "zod";
 
 import { CreateFundDialog } from "@/components/funds/create-fund-dialog";
 import { FundSettingsDialog } from "@/components/funds/fund-settings-dialog";
@@ -36,14 +41,24 @@ import { TransactionIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { useFunds } from "@/stores/funds";
 
-const searchParamsSchema = z.object({
+/** The summary panel's filters, so they survive navigating away and back. */
+const filterParsers = {
+  account: parseAsString,
+  /** "none" narrows the page to the fund's own money, excluding subfunds. */
+  subfund: parseAsStringLiteral(["none"]),
+};
+
+const searchParsers = {
   /** "transactions", or a custom view's id. */
-  view: z.string().optional(),
-});
+  view: parseAsString,
+  ...filterParsers,
+};
 
 export const Route = createFileRoute("/_authenticated/funds/$id")({
   component: FundPage,
-  validateSearch: searchParamsSchema,
+  validateSearch: createStandardSchemaV1(searchParsers, {
+    partialOutput: true,
+  }),
   loader: async ({ params }) => {
     const funds = useFunds.getState().funds;
     const fund = funds.find((f) => f.id === params.id);
@@ -70,11 +85,22 @@ function FundPage() {
   );
   const isMobile = useIsMobile();
   const [summaryOpen, setSummaryOpen] = useState(!isMobile);
-  const [accountFilter, setAccountFilter] = useState<string | null>(null);
+
+  // The summary panel's filters live in the URL so they are still active
+  // after opening a transaction and going back.
+  const [{ account, subfund }, setFilters] = useQueryStates(filterParsers, {
+    history: "push",
+  });
+
+  const accountFilter = account ?? null;
   // "none" narrows the page to the fund's own money, excluding subfunds
-  const [subfundFilter, setSubfundFilter] = useState<"none" | undefined>(
-    undefined,
-  );
+  const subfundFilter = subfund === "none" ? "none" : undefined;
+
+  const setAccountFilter = (value: string | undefined) =>
+    setFilters({ account: value ?? null });
+
+  const setSubfundFilter = (value: "none" | undefined) =>
+    setFilters({ subfund: value ?? null });
 
   const viewScope = { kind: "fund", fundId } as const;
   const selectedCustomView = useSelectedView(viewScope, selectedTab);
@@ -266,7 +292,7 @@ function FundPage() {
         <FundSummary
           fundId={fund.id}
           accountFilter={accountFilter ?? undefined}
-          onAccountFilterChange={(account) => setAccountFilter(account ?? null)}
+          onAccountFilterChange={setAccountFilter}
           subfundFilter={subfundFilter}
           onSubfundFilterChange={setSubfundFilter}
         />
