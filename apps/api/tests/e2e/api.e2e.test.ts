@@ -352,6 +352,36 @@ describe("account default fund", () => {
       }),
     ).rejects.toThrow("Fund not found");
   });
+
+  it("updateAccount rejects a default fund on an expense account", async () => {
+    const user = await createUser();
+    const fundId = await createFund(user, "House");
+    await expect(
+      gql(user.token, UPDATE_ACCOUNT, {
+        id: user.expenseAccountId,
+        defaultFund: fundId,
+      }),
+    ).rejects.toThrow("A default fund can only be set on balance accounts");
+  });
+
+  it("createAccount rejects a default fund on an expense account", async () => {
+    const user = await createUser();
+    const fundId = await createFund(user, "House");
+    await expect(
+      gql(
+        user.token,
+        `mutation CreateAccount($id: String!, $name: String!, $type: String!, $defaultFund: String) {
+          createAccount(id: $id, name: $name, type: $type, defaultFund: $defaultFund) { id }
+        }`,
+        {
+          id: crypto.randomUUID(),
+          name: "More expenses",
+          type: "expense",
+          defaultFund: fundId,
+        },
+      ),
+    ).rejects.toThrow("A default fund can only be set on balance accounts");
+  });
 });
 
 describe("investments", () => {

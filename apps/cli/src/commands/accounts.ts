@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 const ACCOUNTS_QUERY = `
   query {
-    accounts { id name type default startingBalance startingCashBalance movements sharing { role sharedWith proportion } }
+    accounts { id name type default startingBalance startingCashBalance movements defaultFund sharing { role sharedWith proportion } }
   }
 `;
 
@@ -28,12 +28,13 @@ accountsCommand
       if (opts.json) { console.log(JSON.stringify(data.accounts, null, 2)); return; }
       if (!data.accounts.length) { console.log(chalk.yellow("No accounts found.")); return; }
       printTable(
-        ["ID", "NAME", "TYPE", "DEFAULT", "STARTING BALANCE", "MOVEMENTS", "SHARED"],
+        ["ID", "NAME", "TYPE", "DEFAULT", "DEFAULT FUND", "STARTING BALANCE", "MOVEMENTS", "SHARED"],
         data.accounts.map((a) => [
           String(a.id).slice(0, 8),
           String(a.name),
           String(a.type),
           a.default ? "yes" : "no",
+          a.defaultFund ? String(a.defaultFund).slice(0, 8) : "-",
           a.startingBalance != null ? formatCurrency(Number(a.startingBalance)) : "-",
           a.movements ? "yes" : "no",
           String((a.sharing as unknown[])?.length > 1 ? "yes" : "no"),

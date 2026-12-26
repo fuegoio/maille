@@ -319,7 +319,6 @@ export function AccountSettingsDialog({
                         value={field.value ?? null}
                         onValueChange={field.onChange}
                         allowEmpty
-                        emptyLabel="No fund"
                       />
                     )}
                   />
