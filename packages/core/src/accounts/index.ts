@@ -42,6 +42,11 @@ export type Account = {
   startingBalance: number | null;
   startingCashBalance: number | null;
   movements: boolean;
+  /**
+   * The fund new transactions on this account classify into. Null means
+   * automatic: the fund holding the largest share of the account's balance.
+   */
+  defaultFund: string | null;
   sharing: AccountSharing[];
 };
 

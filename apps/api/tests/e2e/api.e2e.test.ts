@@ -292,6 +292,68 @@ const UPDATE_INVESTMENT = /* GraphQL */ `
   }
 `;
 
+const UPDATE_ACCOUNT = /* GraphQL */ `
+  mutation UpdateAccount($id: String!, $defaultFund: String) {
+    updateAccount(id: $id, defaultFund: $defaultFund) {
+      id
+      defaultFund
+    }
+  }
+`;
+
+describe("account default fund", () => {
+  const queryDefaultFund = async (user: TestUser, accountId: string) => {
+    const data = await gql<{ accounts: { id: string; defaultFund: string | null }[] }>(
+      user.token,
+      `query { accounts { id defaultFund } }`,
+    );
+    return data.accounts.find((a) => a.id === accountId)?.defaultFund;
+  };
+
+  it("updateAccount pins and clears the default fund", async () => {
+    const user = await createUser();
+    const fundId = await createFund(user, "House");
+
+    const pinned = await gql<{ updateAccount: { defaultFund: string | null } }>(
+      user.token,
+      UPDATE_ACCOUNT,
+      { id: user.bankAccountId, defaultFund: fundId },
+    );
+    expect(pinned.updateAccount.defaultFund).toBe(fundId);
+    expect(await queryDefaultFund(user, user.bankAccountId)).toBe(fundId);
+
+    const cleared = await gql<{ updateAccount: { defaultFund: string | null } }>(
+      user.token,
+      UPDATE_ACCOUNT,
+      { id: user.bankAccountId, defaultFund: null },
+    );
+    expect(cleared.updateAccount.defaultFund).toBeNull();
+    expect(await queryDefaultFund(user, user.bankAccountId)).toBeNull();
+  });
+
+  it("updateAccount rejects a fund that does not exist", async () => {
+    const user = await createUser();
+    await expect(
+      gql(user.token, UPDATE_ACCOUNT, {
+        id: user.bankAccountId,
+        defaultFund: crypto.randomUUID(),
+      }),
+    ).rejects.toThrow("Fund not found");
+  });
+
+  it("updateAccount rejects another user's fund", async () => {
+    const user = await createUser();
+    const other = await createUser();
+    const foreignFundId = await createFund(other, "Foreign");
+    await expect(
+      gql(user.token, UPDATE_ACCOUNT, {
+        id: user.bankAccountId,
+        defaultFund: foreignFundId,
+      }),
+    ).rejects.toThrow("Fund not found");
+  });
+});
+
 describe("investments", () => {
   it("updateInvestment accepts and persists initialPrice", async () => {
     const user = await createUser();

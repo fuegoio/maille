@@ -144,6 +144,7 @@ const userDataQuery = graphql(/* GraphQL */ `
       startingBalance
       startingCashBalance
       movements
+      defaultFund
       sharing {
         role
         sharedWith

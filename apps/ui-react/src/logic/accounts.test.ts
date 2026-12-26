@@ -18,6 +18,7 @@ const account = (
   startingCashBalance: null,
   movements: false,
   default: false,
+  defaultFund: null,
   sharing: [],
 });
 

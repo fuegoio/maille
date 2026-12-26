@@ -45,6 +45,7 @@ export const updateAccountMutation = graphql(/* GraphQL */ `
     $startingBalance: Float
     $startingCashBalance: Float
     $movements: Boolean
+    $defaultFund: String
   ) {
     updateAccount(
       id: $id
@@ -52,6 +53,7 @@ export const updateAccountMutation = graphql(/* GraphQL */ `
       startingBalance: $startingBalance
       startingCashBalance: $startingCashBalance
       movements: $movements
+      defaultFund: $defaultFund
     ) {
       id
     }
@@ -66,6 +68,7 @@ export type UpdateAccountMutation = MutationType<
     startingBalance: number | null;
     startingCashBalance: number | null;
     movements: boolean;
+    defaultFund?: string | null;
   },
   [UpdateAccountEvent]
 >;

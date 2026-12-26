@@ -22,6 +22,7 @@ const bankAccount = {
   startingBalance: 0,
   startingCashBalance: null,
   movements: false,
+  defaultFund: null,
   sharing: [],
 };
 

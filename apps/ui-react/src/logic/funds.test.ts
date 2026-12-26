@@ -55,6 +55,7 @@ const account = (
   startingBalance,
   startingCashBalance: null,
   movements: true,
+  defaultFund: null,
   sharing: [],
 });
 

@@ -103,6 +103,16 @@ export const useAccounts = create<AccountsState>()(
           });
         } else if (event.type === "deleteAccount") {
           get().deleteAccount(event.payload.id);
+        } else if (event.type === "deleteFund") {
+          // The server clears defaultFund through the FK's set null; mirror
+          // it so a deleted fund is never classified into.
+          set((state) => ({
+            accounts: state.accounts.map((account) =>
+              account.defaultFund === event.payload.id
+                ? { ...account, defaultFund: null }
+                : account,
+            ),
+          }));
         }
       },
 
