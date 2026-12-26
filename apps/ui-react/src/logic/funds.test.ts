@@ -10,7 +10,6 @@ import {
   classifyFundMoves,
   flattenActivityFundMoves,
   getAccountSpreadAcrossFunds,
-  getDefaultFundByAccount,
   getFundChildren,
   getFundSpreadAcrossAccounts,
   getFundTreeBalance,
@@ -47,6 +46,7 @@ const account = (
   id: string,
   startingBalance: number,
   type: AccountType = AccountType.BANK_ACCOUNT,
+  defaultFund: string | null = null,
 ): Account => ({
   id,
   name: id,
@@ -55,7 +55,7 @@ const account = (
   startingBalance,
   startingCashBalance: null,
   movements: true,
-  defaultFund: null,
+  defaultFund,
   sharing: [],
 });
 
@@ -416,45 +416,19 @@ describe("positions (ui logic)", () => {
 });
 
 describe("default fund classification (ui logic)", () => {
-  // Checking: 700 house, 200 liquid, 100 untracked; savings: 300 house;
-  // cash: entirely untracked; groceries: an expense account.
   const accounts = [
-    account("checking", 1000),
-    account("savings", 0),
+    account("checking", 1000, AccountType.BANK_ACCOUNT, "house"),
+    account("savings", 0, AccountType.BANK_ACCOUNT, "house"),
     account("cash", 50),
     account("groceries", 0, AccountType.EXPENSE),
   ];
-  const funds = [fund("house"), fund("liquid")];
-  const fundAllocations = [
-    allocation("a1", "house", "checking", 700),
-    allocation("a2", "liquid", "checking", 200),
-    allocation("a3", "house", "savings", 300),
-  ];
-  const startingDate = new Date("2025-01-01");
 
-  const defaultFundByAccount = getDefaultFundByAccount({
-    accounts,
-    activities: [],
-    funds,
-    fundAllocations,
-    startingDate,
-  });
-
-  it("an account's default fund is the one holding the most of it", () => {
-    expect(defaultFundByAccount.get("checking")).toBe("house");
-    expect(defaultFundByAccount.get("savings")).toBe("house");
-    expect(defaultFundByAccount.get("cash")).toBe(null);
-    // The expense account holds no position at all
-    expect(defaultFundByAccount.get("groceries")).toBe(undefined);
-  });
-
-  it("a balance-to-balance transaction pins both sides to their defaults", () => {
+  it("a balance-to-balance transaction pins both sides to their default funds", () => {
     const moves = classifyFundMoves({
       fromAccount: "checking",
       toAccount: "savings",
       amount: 100,
       accounts,
-      defaultFundByAccount,
       date: new Date("2026-01-15"),
     });
     expect(moves).toHaveLength(1);
@@ -474,21 +448,19 @@ describe("default fund classification (ui logic)", () => {
       toAccount: "groceries",
       amount: 100,
       accounts,
-      defaultFundByAccount,
       date: new Date("2026-01-15"),
     });
     expect(moves).toHaveLength(1);
-    expect(moves[0].fromFund).toBe("house");
-    expect(moves[0].toFund).toBe(null);
+    expect(moves[0]?.fromFund).toBe("house");
+    expect(moves[0]?.toFund).toBe(null);
   });
 
-  it("money between unclassified accounts stays untracked (no leg)", () => {
+  it("money between accounts without default funds stays untracked (no leg)", () => {
     const moves = classifyFundMoves({
       fromAccount: "cash",
       toAccount: "groceries",
       amount: 100,
       accounts,
-      defaultFundByAccount,
       date: new Date("2026-01-15"),
     });
     expect(moves).toHaveLength(0);

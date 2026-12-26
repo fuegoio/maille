@@ -8,7 +8,6 @@ import { useState } from "react";
 import { useTemplateMutations } from "@/components/transactions/templates/mutations";
 import { MotionItem, MotionList } from "@/components/ui/motion-list";
 import { RollingAmount } from "@/components/ui/rolling-amount";
-import { useAccountDefaultFunds } from "@/hooks/use-account-default-funds";
 import {
   addTransactionHistoryEvent,
   removeTransactionHistoryEvent,
@@ -41,7 +40,6 @@ export function ActivityTransactions({
   const mutate = useSync((state) => state.mutate);
   const { applyTemplate } = useTemplateMutations();
   const accounts = useAccounts((state) => state.accounts);
-  const defaultFundByAccount = useAccountDefaultFunds();
   const [stagedTransactions, setStagedTransactions] = useState<
     StagedTransaction[]
   >([]);
@@ -79,7 +77,6 @@ export function ActivityTransactions({
               toAccount: updateFields.toAccount ?? transaction.toAccount,
               amount: updatedAmount ?? transaction.amount,
               accounts,
-              defaultFundByAccount,
               date: activity.date,
             })
           : updatedAmount !== undefined &&
@@ -175,7 +172,6 @@ export function ActivityTransactions({
             toAccount: transaction.toAccount,
             amount: transaction.amount,
             accounts,
-            defaultFundByAccount,
             date: activity.date,
           });
 
@@ -267,7 +263,6 @@ export function ActivityTransactions({
         toAccount: "",
         amount: 0,
         accounts,
-        defaultFundByAccount,
         date: activity.date,
       }),
     };

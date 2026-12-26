@@ -8,7 +8,6 @@ import {
   classifyFundMoves as coreClassifyFundMoves,
   computePositions,
   getAllocationDate,
-  getDefaultFundByAccount as coreGetDefaultFundByAccount,
   getFundAccountPositions,
   getFundBalance,
   getFundDescendants,
@@ -289,18 +288,6 @@ export function getAccountSpreadAcrossFunds(
     new Map([[null, 0]])
   );
 }
-
-/**
- * Every account's default fund: the account's stored defaultFund when one is
- * set, otherwise the fund holding the largest share of the account's
- * balance, Untracked excluded. Accounts no fund claims map to null — their
- * money is all Untracked, so new transactions on them stay unclassified. One
- * positions replay answers for all accounts at once.
- */
-export const getDefaultFundByAccount = (
-  input: Parameters<typeof toPositionsInput>[0],
-): Map<string, string | null> =>
-  coreGetDefaultFundByAccount(toPositionsInput(input));
 
 /**
  * Whether a leg's null side is Untracked or the outside of the balance
