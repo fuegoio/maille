@@ -179,12 +179,15 @@ export function TransactionsTable({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {config !== undefined && onConfigChange !== undefined && (
-        <TransactionsFilters
-          filters={config.filters}
-          onFiltersChange={(filters) => onConfigChange({ ...config, filters })}
-        />
-      )}
+      <TransactionsFilters
+        viewId={config === undefined ? viewId : undefined}
+        filters={config?.filters}
+        onFiltersChange={
+          config !== undefined && onConfigChange !== undefined
+            ? (filters) => onConfigChange({ ...config, filters })
+            : undefined
+        }
+      />
 
       {transactionsFiltered.length === 0 ? (
         <Empty>
