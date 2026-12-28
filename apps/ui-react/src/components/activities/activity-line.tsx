@@ -108,7 +108,11 @@ export function ActivityLine({
     if (!subcategory) return null;
     return (
       <>
-        <EntityIcon value={subcategory.emoji} className="sm:mr-0.5" />
+        <EntityIcon
+          value={subcategory.emoji}
+          color={subcategory.color}
+          className="sm:mr-0.5"
+        />
         <span className="hidden sm:inline">{subcategory.name}</span>
       </>
     );

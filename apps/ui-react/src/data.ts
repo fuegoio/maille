@@ -134,6 +134,7 @@ const userDataQuery = graphql(/* GraphQL */ `
       name
       category
       emoji
+      color
     }
 
     accounts {

@@ -304,7 +304,7 @@ export function CategorySummary({ category }: CategorySummaryProps) {
             className="group flex h-9 items-center rounded px-3 transition-colors hover:bg-muted/50"
           >
             <div className="flex items-center gap-2 text-sm font-medium">
-              <EntityIcon value={sc.emoji} />
+              <EntityIcon value={sc.emoji} color={sc.color} />
               <span>{sc.name}</span>
             </div>
             <div className="flex-1" />

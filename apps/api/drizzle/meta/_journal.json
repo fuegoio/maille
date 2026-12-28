@@ -211,6 +211,13 @@
       "when": 1798302627215,
       "tag": "0029_shiny_venus",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798477849714,
+      "tag": "0030_loud_proemial_gods",
+      "breakpoints": true
     }
   ]
 }

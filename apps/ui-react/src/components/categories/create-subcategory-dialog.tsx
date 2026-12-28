@@ -28,6 +28,7 @@ import { useSync } from "@/stores/sync";
 const createSubcategorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   emoji: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
 });
 
 type CreateSubcategoryFormValues = z.infer<typeof createSubcategorySchema>;
@@ -61,14 +62,18 @@ export function CreateSubcategoryDialog({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateSubcategoryFormValues>({
     resolver: zodResolver(createSubcategorySchema),
     defaultValues: {
       name: initialName,
       emoji: null,
+      color: null,
     },
   });
+
+  const color = watch("color");
 
   React.useEffect(() => {
     if (open) {
@@ -83,6 +88,7 @@ export function CreateSubcategoryDialog({
         name: data.name,
         category: categoryId,
         emoji: data.emoji || null,
+        color: data.color ?? null,
       };
 
       mutate({
@@ -127,6 +133,8 @@ export function CreateSubcategoryDialog({
                 <IconPicker
                   value={field.value || null}
                   onChange={field.onChange}
+                  color={color ?? null}
+                  onColorChange={(next) => setValue("color", next)}
                 />
               )}
             />

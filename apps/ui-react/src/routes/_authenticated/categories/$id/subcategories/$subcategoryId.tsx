@@ -112,7 +112,7 @@ function SubcategoryPage({
         key: `subcategory:${subcategory.id}`,
         label: (
           <span className="flex min-w-0 items-center gap-1.5">
-            <EntityIcon value={subcategory.emoji} />
+            <EntityIcon value={subcategory.emoji} color={subcategory.color} />
             <span className="truncate">{subcategory.name}</span>
           </span>
         ),

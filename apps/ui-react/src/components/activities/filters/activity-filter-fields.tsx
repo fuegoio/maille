@@ -99,10 +99,7 @@ export function useActivityFilterFields(): FilterFieldDefinition<ActivityFilter>
                 value: category.id,
                 label: category.name,
                 marker: category.emoji ? (
-                  <EntityIcon
-                    value={category.emoji}
-                    color={"color" in category ? category.color : null}
-                  />
+                  <EntityIcon value={category.emoji} color={category.color} />
                 ) : undefined,
               })),
             },
