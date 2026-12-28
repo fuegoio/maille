@@ -43,6 +43,8 @@ export type ActivitySubCategory = {
   name: string;
   category: string;
   emoji: string | null;
+  /** Icon tint from CATEGORY_COLORS; null keeps the monochrome mark. */
+  color: string | null;
 };
 
 export type ActivityStatus = "scheduled" | "incomplete" | "completed";

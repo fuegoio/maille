@@ -372,6 +372,7 @@ export const activitySubcategories = pgTable("activity_subcategories", {
     .notNull()
     .references(() => activityCategories.id, { onDelete: "cascade" }),
   emoji: text("emoji"),
+  color: text("color"),
 });
 
 export const projects = pgTable("projects", {

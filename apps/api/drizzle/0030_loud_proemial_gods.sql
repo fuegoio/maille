@@ -1,0 +1,1 @@
+ALTER TABLE "activity_subcategories" ADD COLUMN "color" text;

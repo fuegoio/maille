@@ -224,7 +224,7 @@ export function useActivitiesEntityActions(
             value: `subcategory-${subcategory.id}`,
             label: subcategory.name,
             icon: subcategory.emoji ? (
-              <EntityIcon value={subcategory.emoji} />
+              <EntityIcon value={subcategory.emoji} color={subcategory.color} />
             ) : null,
             action: () => {
               updateActivities({ subcategory: subcategory.id });

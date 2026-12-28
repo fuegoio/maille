@@ -46,6 +46,7 @@ import {
 const updateSubcategorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   emoji: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
 });
 
 type UpdateSubcategoryFormValues = z.infer<typeof updateSubcategorySchema>;
@@ -67,14 +68,19 @@ export function SubcategorySettingsDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<UpdateSubcategoryFormValues>({
     resolver: zodResolver(updateSubcategorySchema),
     defaultValues: {
       name: subcategory.name,
       emoji: subcategory.emoji || null,
+      color: subcategory.color,
     },
   });
+
+  const color = watch("color");
 
   const onSubmit = async (data: UpdateSubcategoryFormValues) => {
     mutate({
@@ -84,11 +90,13 @@ export function SubcategorySettingsDialog({
         id: subcategory.id,
         name: data.name,
         emoji: data.emoji,
+        color: data.color ?? null,
       },
       rollbackData: {
         ...subcategory,
         name: subcategory.name,
         emoji: subcategory.emoji,
+        color: subcategory.color,
       },
       events: [
         {
@@ -97,6 +105,7 @@ export function SubcategorySettingsDialog({
             id: subcategory.id,
             name: data.name,
             emoji: data.emoji,
+            color: data.color ?? null,
           },
         },
       ],
@@ -173,6 +182,8 @@ export function SubcategorySettingsDialog({
                   <IconPicker
                     value={field.value || null}
                     onChange={field.onChange}
+                    color={color ?? null}
+                    onColorChange={(next) => setValue("color", next)}
                   />
                 )}
               />

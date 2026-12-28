@@ -525,6 +525,7 @@ export function MovementPage({ movementId }: MovementPageProps) {
                                 >
                                   <EntityIcon
                                     value={subcategory.emoji}
+                                    color={subcategory.color}
                                     className="sm:mr-0.5"
                                   />
                                   <span className="hidden sm:inline">

@@ -22,6 +22,7 @@ interface ActivitySubcategorySelectProps {
     name: string;
     category: string;
     emoji: string | null;
+    color: string | null;
   }>;
   disabled?: boolean;
   placeholder?: string;
@@ -146,7 +147,11 @@ export function ActivitySubcategorySelect({
                   isHighlighted && "bg-accent text-accent-foreground",
                 )}
               >
-                <EntityIcon value={sc.emoji} className="mr-1" />
+                <EntityIcon
+                  value={sc.emoji}
+                  color={sc.color}
+                  className="mr-1"
+                />
                 <span>{sc.name}</span>
               </SelectItem>
             );

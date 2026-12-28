@@ -294,12 +294,14 @@ export const createActivitySubCategoryMutation = graphql(/* GraphQL */ `
     $name: String!
     $category: String!
     $emoji: String
+    $color: String
   ) {
     createActivitySubCategory(
       id: $id
       name: $name
       category: $category
       emoji: $emoji
+      color: $color
     ) {
       id
     }
@@ -311,8 +313,14 @@ export const updateActivitySubCategoryMutation = graphql(/* GraphQL */ `
     $id: String!
     $name: String!
     $emoji: String
+    $color: String
   ) {
-    updateActivitySubCategory(id: $id, name: $name, emoji: $emoji) {
+    updateActivitySubCategory(
+      id: $id
+      name: $name
+      emoji: $emoji
+      color: $color
+    ) {
       id
     }
   }
@@ -370,6 +378,7 @@ export type UpdateActivitySubCategoryMutation = MutationType<
     id: string;
     name: string;
     emoji?: string | null;
+    color?: string | null;
   },
   [UpdateActivitySubCategoryEvent]
 >;

@@ -170,7 +170,10 @@ export function CategoriesTable() {
                       )}
                     >
                       <div className="flex items-center gap-2">
-                        <EntityIcon value={subcategory.emoji} />
+                        <EntityIcon
+                          value={subcategory.emoji}
+                          color={subcategory.color}
+                        />
                         <div className="text-sm font-medium whitespace-nowrap">
                           {subcategory.name}
                         </div>

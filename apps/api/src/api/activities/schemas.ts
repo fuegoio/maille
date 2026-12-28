@@ -240,6 +240,9 @@ ActivitySubCategorySchema.implement({
     emoji: t.exposeString("emoji", {
       nullable: true,
     }),
+    color: t.exposeString("color", {
+      nullable: true,
+    }),
   }),
 });
 
