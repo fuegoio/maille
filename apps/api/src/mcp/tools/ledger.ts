@@ -87,6 +87,30 @@ const registerSimpleCrud = (
   updateFields: Fields,
 ) => {
   const field = camel(name);
+  // Extract variable names from createArgs and format as "name: $name" for mutation arguments
+  const createVarAssignments = createArgs
+    .split(",")
+    .filter((s) => s.trim())
+    .map((s) => {
+      const trimmed = s.trim();
+      const parts = trimmed.split(":");
+      const varName = parts[0]?.trim() ?? "";
+      return varName ? `${varName}: $${varName}` : "";
+    })
+    .filter(Boolean)
+    .join(", ");
+  // Extract variable names from updateArgs
+  const updateVarAssignments = updateArgs
+    .split(",")
+    .filter((s) => s.trim())
+    .map((s) => {
+      const trimmed = s.trim();
+      const parts = trimmed.split(":");
+      const varName = parts[0]?.trim() ?? "";
+      return varName ? `${varName}: $${varName}` : "";
+    })
+    .filter(Boolean)
+    .join(", ");
   server.registerTool(
     `create_${name}`,
     {
@@ -99,7 +123,7 @@ const registerSimpleCrud = (
       const created = (
         await gql<Record<string, unknown>>(
           `mutation Create($id: String!${createArgs}) {
-          ${`create${field}`}(id: $id${createArgs}) { ${selection} }
+          ${`create${field}`}(id: $id${createVarAssignments ? ", " + createVarAssignments : ""}) { ${selection} }
         }`,
           { id: args.id ?? crypto.randomUUID(), ...pick(args, createFields) },
         )
@@ -119,7 +143,7 @@ const registerSimpleCrud = (
       const updated = (
         await gql<Record<string, unknown>>(
           `mutation Update($id: String!${updateArgs}) {
-          ${`update${field}`}(id: $id${updateArgs}) { ${selection} }
+          ${`update${field}`}(id: $id${updateVarAssignments ? ", " + updateVarAssignments : ""}) { ${selection} }
         }`,
           { id: args.id, ...pick(args, updateFields) },
         )
@@ -258,10 +282,15 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     "Creates an activity subcategory under a category.",
     SUBCATEGORY,
     "{ id success }",
-    ", $name: String!, $category: String!, $emoji: String",
-    { name: z.string().min(1), category: Id, emoji: z.string().optional() },
-    ", $name: String!, $emoji: String",
-    { name: z.string().min(1), emoji: z.string().optional() },
+    ", $name: String!, $category: String!, $emoji: String, $color: String",
+    {
+      name: z.string().min(1),
+      category: Id,
+      emoji: z.string().optional(),
+      color: z.string().optional(),
+    },
+    ", $name: String!, $emoji: String, $color: String",
+    { name: z.string().min(1), emoji: z.string().optional(), color: z.string().optional() },
   );
 
   registerSimpleCrud(

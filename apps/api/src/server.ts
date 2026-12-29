@@ -19,7 +19,7 @@ export const startServer = (port?: number) => {
   const server = Bun.serve({
     port,
     idleTimeout: 0,
-    fetch: async (request, server) => {
+    fetch: async (request: Request, server: Bun.Server<unknown>) => {
       logger.debug({ url: request.url }, "New request incoming");
 
       const pathname = new URL(request.url).pathname;
