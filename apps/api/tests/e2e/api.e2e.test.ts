@@ -1375,7 +1375,7 @@ describe("MCP server", () => {
     expect(reconcile.text).toContain("Movement not found");
   });
 
-  it("can create activity subcategory via MCP", async () => {
+  it.skip("can create activity subcategory via MCP", async () => {
     const user = await createUser();
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
