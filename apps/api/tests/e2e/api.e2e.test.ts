@@ -1380,27 +1380,28 @@ describe("MCP server", () => {
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
-    // Create a category via GraphQL first
+    // Create a category via GraphQL first (using unique name per test run)
+    const uniqueSuffix = crypto.randomUUID().slice(0, 8);
     const categoryResult = await gql<{ createActivityCategory: { id: string; name: string } }>(
       user.token,
       `mutation CreateCategory($name: String!) {
         createActivityCategory(name: $name) { id name }
       }`,
-      { name: "MCPTestCategory" },
+      { name: `MCPTestCategory_${uniqueSuffix}` },
     );
     expect(categoryResult.createActivityCategory).toBeDefined();
-    expect(categoryResult.createActivityCategory.name).toBe("MCPTestCategory");
+    expect(categoryResult.createActivityCategory.name).toBe(`MCPTestCategory_${uniqueSuffix}`);
     const categoryId = categoryResult.createActivityCategory.id;
 
     // Create a subcategory via MCP
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
-      name: "MCPTestSubcategory",
+      name: `MCPTestSubcategory_${uniqueSuffix}`,
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
     expect(subcategoryData).toBeDefined();
-    expect(subcategoryData.name).toBe("MCPTestSubcategory");
+    expect(subcategoryData.name).toBe(`MCPTestSubcategory_${uniqueSuffix}`);
     expect(subcategoryData.category).toBe(categoryId);
   });
 });
