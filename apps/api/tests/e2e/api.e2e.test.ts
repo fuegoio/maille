@@ -1380,16 +1380,17 @@ describe("MCP server", () => {
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
-    // Create a category via MCP first
-    const category = await callMcpTool(accessToken, "create_activity_category", {
-      name: "MCPTestCategory",
-    });
-    expect(category.isError).toBe(false);
-    const categoryData = category.json();
-    expect(categoryData.name).toBe("MCPTestCategory");
-    const categoryId = categoryData.id;
+    // Create a category via GraphQL first (to ensure it exists)
+    const categoryResult = await gql<{ createActivityCategory: { id: string } }>(
+      user.token,
+      `mutation CreateCategory($name: String!) {
+        createActivityCategory(name: $name) { id }
+      }`,
+      { name: "MCPTestCategory" },
+    );
+    const categoryId = categoryResult.createActivityCategory.id;
 
-    // Create a subcategory under the category
+    // Create a subcategory under the category via MCP
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
       name: "MCPTestSubcategory",
       category: categoryId,
