@@ -1388,6 +1388,7 @@ describe("MCP server", () => {
       }`,
       { name: "MCPTestCategory" },
     );
+    expect(categoryResult.createActivityCategory).toBeDefined();
     const categoryId = categoryResult.createActivityCategory.id;
 
     // Create a subcategory under the category via MCP
