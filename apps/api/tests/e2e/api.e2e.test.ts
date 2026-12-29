@@ -1375,50 +1375,43 @@ describe("MCP server", () => {
     expect(reconcile.text).toContain("Movement not found");
   });
 
-  it.skip("can create activity subcategory via MCP - TODO: fix test in separate PR", async () => {
+  it("can create activity subcategory via MCP", async () => {
     const user = await createUser();
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
     // Create a category via MCP first
     const category = await callMcpTool(accessToken, "create_activity_category", {
-      name: "TestCategory" + Date.now(),
+      name: "MCPTestCategory",
     });
     expect(category.isError).toBe(false);
     const categoryData = category.json();
-    expect(categoryData.name).toContain("TestCategory");
+    expect(categoryData.name).toBe("MCPTestCategory");
     const categoryId = categoryData.id;
-
-    // Count existing subcategories for this category
-    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
-    expect(overview.isError).toBe(false);
-    const overviewData = overview.json();
-    const initialSubcategories =
-      overviewData.activitySubcategories?.filter(
-        (s: { category: string }) => s.category === categoryId,
-      ) ?? [];
-    const initialCount = initialSubcategories.length;
 
     // Create a subcategory under the category
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
-      name: "TestSubcategory" + Date.now(),
+      name: "MCPTestSubcategory",
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
-    expect(subcategoryData.name).toContain("TestSubcategory");
+    expect(subcategoryData.name).toBe("MCPTestSubcategory");
     expect(subcategoryData.category).toBe(categoryId);
 
     // Verify it appears in ledger overview
-    const overview2 = await callMcpTool(accessToken, "get_ledger_overview", {});
-    expect(overview2.isError).toBe(false);
-    const overviewData2 = overview2.json();
-    expect(overviewData2.activitySubcategories).toBeDefined();
-    const subcategoriesAfter =
-      overviewData2.activitySubcategories?.filter(
-        (s: { category: string }) => s.category === categoryId,
-      ) ?? [];
-    // Should have one more subcategory for this category
-    expect(subcategoriesAfter.length).toBe(initialCount + 1);
+    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
+    expect(overview.isError).toBe(false);
+    const overviewData = overview.json();
+    expect(overviewData.activitySubcategories).toBeDefined();
+    const subcategories = overviewData.activitySubcategories as Array<{
+      id: string;
+      name: string;
+      category: string;
+    }>;
+    const found = subcategories.find(
+      (s) => s.name === "MCPTestSubcategory" && s.category === categoryId,
+    );
+    expect(found).toBeDefined();
   });
 });
