@@ -1380,28 +1380,28 @@ describe("MCP server", () => {
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
-    // Get existing categories from ledger overview
+    // Create a category via MCP first
+    const category = await callMcpTool(accessToken, "create_activity_category", {
+      name: "TestCategory" + Date.now(),
+    });
+    expect(category.isError).toBe(false);
+    const categoryData = category.json();
+    expect(categoryData.name).toContain("TestCategory");
+    const categoryId = categoryData.id;
+
+    // Count existing subcategories for this category
     const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
     expect(overview.isError).toBe(false);
     const overviewData = overview.json();
-    expect(overviewData.activityCategories).toBeDefined();
-    expect(overviewData.activityCategories.length).toBeGreaterThan(0);
-
-    // Use the first category that has an id
-    const category = overviewData.activityCategories.find((c: { id: string }) => c.id);
-    expect(category).toBeDefined();
-    const categoryId = category.id;
-
-    // Count existing subcategories for this category
     const initialSubcategories =
       overviewData.activitySubcategories?.filter(
         (s: { category: string }) => s.category === categoryId,
       ) ?? [];
     const initialCount = initialSubcategories.length;
 
-    // Create a subcategory under the existing category
+    // Create a subcategory under the category
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
-      name: "TestSubcategory" + Date.now(), // Unique name to avoid conflicts
+      name: "TestSubcategory" + Date.now(),
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
