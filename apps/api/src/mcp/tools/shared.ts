@@ -47,7 +47,7 @@ export const ACTIVITY = `id name description date status amount amounts { expens
   transactions { ${TRANSACTION} }
   movements { id movement amount }`;
 export const CATEGORY = `id name emoji`;
-export const SUBCATEGORY = `id name emoji category`;
+export const SUBCATEGORY = `id name emoji category color`;
 export const PROJECT = `id name emoji startDate endDate`;
 export const FUND = `id name color parentFund startDate endDate`;
 export const FUND_ALLOCATION = `id fund account amount`;

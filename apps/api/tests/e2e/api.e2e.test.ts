@@ -1374,4 +1374,44 @@ describe("MCP server", () => {
     expect(reconcile.isError).toBe(true);
     expect(reconcile.text).toContain("Movement not found");
   });
+
+  it("can create activity subcategory via MCP", async () => {
+    const user = await createUser();
+    const client = await registerMcpClient();
+    const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
+
+    // First create a category
+    const category = await callMcpTool(accessToken, "create_activity_category", {
+      name: "Tech",
+      emoji: "💻",
+    });
+    expect(category.isError).toBe(false);
+    const categoryId = category.json().id;
+
+    // Create a subcategory
+    const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
+      name: "Internet",
+      category: categoryId,
+      emoji: "🌐",
+    });
+    expect(subcategory.isError).toBe(false);
+    const subcategoryData = subcategory.json();
+    expect(subcategoryData.name).toBe("Internet");
+    expect(subcategoryData.category).toBe(categoryId);
+    expect(subcategoryData.emoji).toBe("🌐");
+
+    // Verify it appears in ledger overview
+    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
+    expect(overview.isError).toBe(false);
+    const overviewData = overview.json();
+    expect(overviewData.activitySubcategories).toBeDefined();
+    const subcategories = overviewData.activitySubcategories as {
+      id: string;
+      name: string;
+      category: string;
+    }[];
+    const found = subcategories.find((s) => s.name === "Internet");
+    expect(found).toBeDefined();
+    expect(found!.category).toBe(categoryId);
+  });
 });
