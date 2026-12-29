@@ -317,16 +317,16 @@ describe("account default fund", () => {
 
     // Create a category via GraphQL first (using unique name per test run)
     const uniqueSuffix = crypto.randomUUID().slice(0, 8);
+    const categoryId = crypto.randomUUID();
     const categoryResult = await gql<{ createActivityCategory: { id: string; name: string } }>(
       user.token,
-      `mutation CreateCategory($name: String!) {
-        createActivityCategory(name: $name) { id name }
+      `mutation CreateCategory($id: String!, $name: String!) {
+        createActivityCategory(id: $id, name: $name) { id name }
       }`,
-      { name: `MCPTestCategory_${uniqueSuffix}` },
+      { id: categoryId, name: `MCPTestCategory_${uniqueSuffix}` },
     );
     expect(categoryResult.createActivityCategory).toBeDefined();
     expect(categoryResult.createActivityCategory.name).toBe(`MCPTestCategory_${uniqueSuffix}`);
-    const categoryId = categoryResult.createActivityCategory.id;
 
     // Create a subcategory via MCP
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
