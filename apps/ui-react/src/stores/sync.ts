@@ -33,6 +33,7 @@ interface SyncState {
   mutationsQueue: Mutation[];
   mutationsInProcessing: boolean;
   syncClient: Client<true> | null;
+  subscriptionConnected: boolean;
   mutate: (mutation: Mutation) => void;
   dequeueMutations: () => Promise<void>;
   fetchMissingEvents: () => Promise<void>;
@@ -58,6 +59,7 @@ export const useSync = create<SyncState>()(
       mutationsQueue: [],
       mutationsInProcessing: false,
       syncClient: null,
+      subscriptionConnected: false,
 
       mutate: (mutation) => {
         set({
@@ -264,13 +266,28 @@ export const useSync = create<SyncState>()(
           on: {
             connecting: (reconnecting) => {
               console.log("Connecting", reconnecting);
+              set({ subscriptionConnected: false });
+            },
+            connected: () => {
+              console.log("Connected");
+              set({ subscriptionConnected: true });
             },
           },
           lazy: false,
+          onNonLazyError: (error) => {
+            console.error("Subscription error", error);
+            set({ subscriptionConnected: false });
+          },
         });
         set({ syncClient: client });
 
-        await get().fetchMissingEvents();
+        try {
+          await get().fetchMissingEvents();
+        } catch (e) {
+          console.error("Failed to fetch missing events", e);
+          set({ syncClient: null, subscriptionConnected: false });
+          return;
+        }
 
         const subscription = client.iterate({
           query:
@@ -280,41 +297,46 @@ export const useSync = create<SyncState>()(
         const clientId = useAuth.getState().session!.id;
         console.log("Events subscription started");
 
-        for await (const eventSerialized of subscription) {
-          console.log("Received event", eventSerialized.data);
-          const eventData = eventSerialized.data!.events as {
-            type: SyncEvent["type"];
-            payload: string;
-            createdAt: number;
-            clientId: string;
-          };
-          set({
-            lastEventTimestamp: eventData.createdAt * 1000,
-          });
-          if (eventData.clientId === clientId) continue;
+        try {
+          for await (const eventSerialized of subscription) {
+            console.log("Received event", eventSerialized.data);
+            const eventData = eventSerialized.data!.events as {
+              type: SyncEvent["type"];
+              payload: string;
+              createdAt: number;
+              clientId: string;
+            };
+            set({
+              lastEventTimestamp: eventData.createdAt * 1000,
+            });
+            if (eventData.clientId === clientId) continue;
 
-          const event = {
-            type: eventData.type,
-            payload: JSON.parse(eventData.payload),
-            createdAt: new Date(eventData.createdAt * 1000),
-            clientId: eventData.clientId,
-          } as SyncEvent;
+            const event = {
+              type: eventData.type,
+              payload: JSON.parse(eventData.payload),
+              createdAt: new Date(eventData.createdAt * 1000),
+              clientId: eventData.clientId,
+            } as SyncEvent;
 
-          useActivities.getState().handleEvent(event);
-          useMovements.getState().handleEvent(event);
-          useBudgets.getState().handleEvent(event);
-          useProjects.getState().handleEvent(event);
-          useFunds.getState().handleEvent(event);
-          useAccounts.getState().handleEvent(event);
-          useAssets.getState().handleEvent(event);
-          useAssetDepreciations.getState().handleEvent(event);
-          useCounterparties.getState().handleEvent(event);
-          useInvestments.getState().handleEvent(event);
-          useContacts.getState().handleEvent(event);
-          useTemplates.getState().handleEvent(event);
+            useActivities.getState().handleEvent(event);
+            useMovements.getState().handleEvent(event);
+            useBudgets.getState().handleEvent(event);
+            useProjects.getState().handleEvent(event);
+            useFunds.getState().handleEvent(event);
+            useAccounts.getState().handleEvent(event);
+            useAssets.getState().handleEvent(event);
+            useAssetDepreciations.getState().handleEvent(event);
+            useCounterparties.getState().handleEvent(event);
+            useInvestments.getState().handleEvent(event);
+            useContacts.getState().handleEvent(event);
+            useTemplates.getState().handleEvent(event);
+          }
+        } catch (e) {
+          console.error("Subscription iteration error", e);
         }
 
         console.log("Finished subscription");
+        set({ subscriptionConnected: false, syncClient: null });
       },
 
       clear: () => {
@@ -322,6 +344,7 @@ export const useSync = create<SyncState>()(
           lastEventTimestamp: 0,
           mutationsQueue: [],
           mutationsInProcessing: false,
+          subscriptionConnected: false,
         });
       },
     }),
@@ -331,7 +354,12 @@ export const useSync = create<SyncState>()(
       partialize: (state) =>
         Object.fromEntries(
           Object.entries(state).filter(
-            ([key]) => !["mutationsInProcessing", "syncClient"].includes(key),
+            ([key]) =>
+              ![
+                "mutationsInProcessing",
+                "syncClient",
+                "subscriptionConnected",
+              ].includes(key),
           ),
         ),
     },
