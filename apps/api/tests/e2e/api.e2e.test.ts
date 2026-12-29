@@ -333,6 +333,9 @@ describe("account default fund", () => {
       name: `MCPTestSubcategory_${uniqueSuffix}`,
       category: categoryId,
     });
+    if (subcategory.isError) {
+      console.log("MCP Error:", subcategory.text);
+    }
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
     expect(subcategoryData).toBeDefined();
