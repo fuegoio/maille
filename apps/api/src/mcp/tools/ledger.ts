@@ -94,7 +94,7 @@ const registerSimpleCrud = (
     .map((s) => {
       const trimmed = s.trim();
       const parts = trimmed.split(":");
-      const varName = parts[0]?.trim() ?? "";
+      const varName = parts[0]?.trim()?.replace(/^\$/, "") ?? "";
       return varName ? `${varName}: $${varName}` : "";
     })
     .filter(Boolean)
@@ -106,7 +106,7 @@ const registerSimpleCrud = (
     .map((s) => {
       const trimmed = s.trim();
       const parts = trimmed.split(":");
-      const varName = parts[0]?.trim() ?? "";
+      const varName = parts[0]?.trim()?.replace(/^\$/, "") ?? "";
       return varName ? `${varName}: $${varName}` : "";
     })
     .filter(Boolean)
