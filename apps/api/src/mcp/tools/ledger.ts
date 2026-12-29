@@ -268,10 +268,10 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     "Creates an activity category.",
     CATEGORY,
     "{ id success }",
-    ", $name: String!, $emoji: String",
-    { name: z.string().min(1), emoji: z.string().optional() },
-    ", $name: String!, $emoji: String",
-    { name: z.string().min(1), emoji: z.string().optional() },
+    ", $name: String!, $emoji: String, $color: String",
+    { name: z.string().min(1), emoji: z.string().optional(), color: z.string().optional() },
+    ", $name: String!, $emoji: String, $color: String",
+    { name: z.string().min(1), emoji: z.string().optional(), color: z.string().optional() },
   );
 
   registerSimpleCrud(
