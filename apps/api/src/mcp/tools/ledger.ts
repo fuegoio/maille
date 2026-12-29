@@ -18,8 +18,6 @@ import {
   VIEW,
 } from "./shared";
 
-const camel = (snake: string) => snake.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
-
 export function registerLedgerReadTools(server: McpServer, gql: Gql) {
   server.registerTool(
     "get_ledger_overview",
@@ -77,6 +75,7 @@ const registerSimpleCrud = (
   server: McpServer,
   gql: Gql,
   name: string,
+  gqlField: string,
   title: string,
   description: string,
   selection: string,
@@ -86,31 +85,20 @@ const registerSimpleCrud = (
   updateArgs: string,
   updateFields: Fields,
 ) => {
-  const field = camel(name);
-  // Extract variable names from createArgs and format as "name: $name" for mutation arguments
-  const createVarAssignments = createArgs
-    .split(",")
-    .filter((s) => s.trim())
-    .map((s) => {
-      const trimmed = s.trim();
-      const parts = trimmed.split(":");
-      const varName = parts[0]?.trim()?.replace(/^\$/, "") ?? "";
-      return varName ? `${varName}: $${varName}` : "";
-    })
-    .filter(Boolean)
-    .join(", ");
-  // Extract variable names from updateArgs
-  const updateVarAssignments = updateArgs
-    .split(",")
-    .filter((s) => s.trim())
-    .map((s) => {
-      const trimmed = s.trim();
-      const parts = trimmed.split(":");
-      const varName = parts[0]?.trim()?.replace(/^\$/, "") ?? "";
-      return varName ? `${varName}: $${varName}` : "";
-    })
-    .filter(Boolean)
-    .join(", ");
+  const parseVarAssignments = (args: string) =>
+    args
+      .split(",")
+      .filter((s) => s.trim())
+      .map((s) => {
+        const trimmed = s.trim();
+        const parts = trimmed.split(":");
+        const varName = (parts[0]?.trim() ?? "").replace(/^\$/, "");
+        return varName ? `${varName}: $${varName}` : "";
+      })
+      .filter(Boolean)
+      .join(", ");
+  const createVarAssignments = parseVarAssignments(createArgs);
+  const updateVarAssignments = parseVarAssignments(updateArgs);
   server.registerTool(
     `create_${name}`,
     {
@@ -123,11 +111,11 @@ const registerSimpleCrud = (
       const created = (
         await gql<Record<string, unknown>>(
           `mutation Create($id: String!${createArgs}) {
-          ${`create${field}`}(id: $id${createVarAssignments ? ", " + createVarAssignments : ""}) { ${selection} }
+          ${`create${gqlField}`}(id: $id${createVarAssignments ? ", " + createVarAssignments : ""}) { ${selection} }
         }`,
           { id: args.id ?? crypto.randomUUID(), ...pick(args, createFields) },
         )
-      )[`create${field}`];
+      )[`create${gqlField}`];
       return text(created);
     },
   );
@@ -143,11 +131,11 @@ const registerSimpleCrud = (
       const updated = (
         await gql<Record<string, unknown>>(
           `mutation Update($id: String!${updateArgs}) {
-          ${`update${field}`}(id: $id${updateVarAssignments ? ", " + updateVarAssignments : ""}) { ${selection} }
+          ${`update${gqlField}`}(id: $id${updateVarAssignments ? ", " + updateVarAssignments : ""}) { ${selection} }
         }`,
           { id: args.id, ...pick(args, updateFields) },
         )
-      )[`update${field}`];
+      )[`update${gqlField}`];
       return text(updated);
     },
   );
@@ -162,10 +150,10 @@ const registerSimpleCrud = (
     async ({ id }) => {
       const deleted = (
         await gql<Record<string, unknown>>(
-          `mutation Delete($id: String!) { ${`delete${field}`}(id: $id) ${deletes} }`,
+          `mutation Delete($id: String!) { ${`delete${gqlField}`}(id: $id) ${deletes} }`,
           { id },
         )
-      )[`delete${field}`];
+      )[`delete${gqlField}`];
       return text(deleted);
     },
   );
@@ -264,6 +252,7 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     server,
     gql,
     "activity_category",
+    "ActivityCategory",
     "Create an activity category",
     "Creates an activity category.",
     CATEGORY,
@@ -278,6 +267,7 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     server,
     gql,
     "activity_subcategory",
+    "ActivitySubCategory",
     "Create an activity subcategory",
     "Creates an activity subcategory under a category.",
     SUBCATEGORY,
@@ -297,6 +287,7 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     server,
     gql,
     "project",
+    "Project",
     "Create a project",
     "Creates a project (a tagged time window for activities).",
     PROJECT,
@@ -321,6 +312,7 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     server,
     gql,
     "fund",
+    "Fund",
     "Create a fund",
     "Creates a fund (a label for money, independent of the account it lives in).",
     FUND,
@@ -347,6 +339,7 @@ export function registerLedgerWriteTools(server: McpServer, gql: Gql) {
     server,
     gql,
     "view",
+    "View",
     "Create a saved view",
     "Creates a saved view (a named filter over activities or movements).",
     VIEW,
