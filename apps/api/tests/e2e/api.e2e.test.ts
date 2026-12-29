@@ -1383,33 +1383,32 @@ describe("MCP server", () => {
     // First create a category
     const category = await callMcpTool(accessToken, "create_activity_category", {
       name: "Tech",
-      emoji: "💻",
     });
     expect(category.isError).toBe(false);
-    const categoryId = category.json().id;
+    const categoryData = category.json();
+    expect(categoryData.name).toBe("Tech");
+    const categoryId = categoryData.id;
 
     // Create a subcategory
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
       name: "Internet",
       category: categoryId,
-      emoji: "🌐",
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
     expect(subcategoryData.name).toBe("Internet");
     expect(subcategoryData.category).toBe(categoryId);
-    expect(subcategoryData.emoji).toBe("🌐");
 
     // Verify it appears in ledger overview
     const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
     expect(overview.isError).toBe(false);
     const overviewData = overview.json();
     expect(overviewData.activitySubcategories).toBeDefined();
-    const subcategories = overviewData.activitySubcategories as {
+    const subcategories = overviewData.activitySubcategories as Array<{
       id: string;
       name: string;
       category: string;
-    }[];
+    }>;
     const found = subcategories.find((s) => s.name === "Internet");
     expect(found).toBeDefined();
     expect(found!.category).toBe(categoryId);
