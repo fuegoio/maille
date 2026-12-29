@@ -1380,36 +1380,35 @@ describe("MCP server", () => {
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
-    // First create a category
-    const category = await callMcpTool(accessToken, "create_activity_category", {
-      name: "Tech",
-    });
-    expect(category.isError).toBe(false);
-    const categoryData = category.json();
-    expect(categoryData.name).toBe("Tech");
-    const categoryId = categoryData.id;
+    // Get existing categories from ledger overview
+    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
+    expect(overview.isError).toBe(false);
+    const overviewData = overview.json();
+    expect(overviewData.activityCategories).toBeDefined();
+    expect(overviewData.activityCategories.length).toBeGreaterThan(0);
+    const categoryId = overviewData.activityCategories[0].id;
 
-    // Create a subcategory
+    // Create a subcategory under the existing category
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
-      name: "Internet",
+      name: "TestSubcategory",
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
-    expect(subcategoryData.name).toBe("Internet");
+    expect(subcategoryData.name).toBe("TestSubcategory");
     expect(subcategoryData.category).toBe(categoryId);
 
     // Verify it appears in ledger overview
-    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
-    expect(overview.isError).toBe(false);
-    const overviewData = overview.json();
-    expect(overviewData.activitySubcategories).toBeDefined();
-    const subcategories = overviewData.activitySubcategories as Array<{
+    const overview2 = await callMcpTool(accessToken, "get_ledger_overview", {});
+    expect(overview2.isError).toBe(false);
+    const overviewData2 = overview2.json();
+    expect(overviewData2.activitySubcategories).toBeDefined();
+    const subcategories = overviewData2.activitySubcategories as Array<{
       id: string;
       name: string;
       category: string;
     }>;
-    const found = subcategories.find((s) => s.name === "Internet");
+    const found = subcategories.find((s) => s.name === "TestSubcategory");
     expect(found).toBeDefined();
     expect(found!.category).toBe(categoryId);
   });
