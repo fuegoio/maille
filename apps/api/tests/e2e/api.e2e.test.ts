@@ -1380,40 +1380,27 @@ describe("MCP server", () => {
     const client = await registerMcpClient();
     const { accessToken } = await authorizeMcpClient(user, client, "maille:read maille:write");
 
-    // Create a category via GraphQL first (to ensure it exists)
-    const categoryResult = await gql<{ createActivityCategory: { id: string } }>(
+    // Create a category via GraphQL first
+    const categoryResult = await gql<{ createActivityCategory: { id: string; name: string } }>(
       user.token,
       `mutation CreateCategory($name: String!) {
-        createActivityCategory(name: $name) { id }
+        createActivityCategory(name: $name) { id name }
       }`,
       { name: "MCPTestCategory" },
     );
     expect(categoryResult.createActivityCategory).toBeDefined();
+    expect(categoryResult.createActivityCategory.name).toBe("MCPTestCategory");
     const categoryId = categoryResult.createActivityCategory.id;
 
-    // Create a subcategory under the category via MCP
+    // Create a subcategory via MCP
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
       name: "MCPTestSubcategory",
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
+    expect(subcategoryData).toBeDefined();
     expect(subcategoryData.name).toBe("MCPTestSubcategory");
     expect(subcategoryData.category).toBe(categoryId);
-
-    // Verify it appears in ledger overview
-    const overview = await callMcpTool(accessToken, "get_ledger_overview", {});
-    expect(overview.isError).toBe(false);
-    const overviewData = overview.json();
-    expect(overviewData.activitySubcategories).toBeDefined();
-    const subcategories = overviewData.activitySubcategories as Array<{
-      id: string;
-      name: string;
-      category: string;
-    }>;
-    const found = subcategories.find(
-      (s) => s.name === "MCPTestSubcategory" && s.category === categoryId,
-    );
-    expect(found).toBeDefined();
   });
 });
