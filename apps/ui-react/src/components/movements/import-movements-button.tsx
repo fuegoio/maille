@@ -320,37 +320,42 @@ export function ImportMovementsButton({
   const allImported =
     importMovementIds.length > 0 && importedCount === importMovementIds.length;
 
-  const processImport = () => {
+  const processImport = async () => {
     const account = previewAccount;
-    const ids: string[] = [];
-
-    toImport.forEach((row) => {
-      const movement = {
-        id: crypto.randomUUID(),
-        name: row.name,
-        date: getGraphQLDate(row.date),
-        account,
-        amount: row.amount,
-      };
-      ids.push(movement.id);
-
-      mutate({
-        name: "createMovement",
-        mutation: createMovementMutation,
-        variables: movement,
-        rollbackData: undefined,
-        events: [
-          {
-            type: "createMovement",
-            payload: movement,
-          },
-          movementCreateHistoryEvent(movement.id),
-        ],
-      });
-    });
+    const ids: string[] = toImport.map(() => crypto.randomUUID());
 
     setImportMovementIds(ids);
     setImporting(true);
+
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
+      const batch = toImport.slice(i, i + BATCH_SIZE);
+      batch.forEach((row, batchIndex) => {
+        const movement = {
+          id: ids[i + batchIndex],
+          name: row.name,
+          date: getGraphQLDate(row.date),
+          account,
+          amount: row.amount,
+        };
+
+        mutate({
+          name: "createMovement",
+          mutation: createMovementMutation,
+          variables: movement,
+          rollbackData: undefined,
+          events: [
+            {
+              type: "createMovement",
+              payload: movement,
+            },
+            movementCreateHistoryEvent(movement.id),
+          ],
+        });
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   };
 
   // Fire onImported callback once all movements have landed in the store
