@@ -1089,6 +1089,7 @@ const mcpRequest = async (
 
 const callMcpTool = async (accessToken: string, name: string, args: Record<string, unknown>) => {
   const { body } = await mcpRequest(accessToken, "tools/call", { name, arguments: args });
+  console.log("MCP call response body:", JSON.stringify(body, null, 2));
   const result = body.result as { isError?: boolean; content: { text: string }[] };
   return {
     isError: result.isError ?? false,
