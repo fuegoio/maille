@@ -23,6 +23,7 @@ import { useAuth } from "@/stores/auth";
 
 import { NavMain } from "./nav-main";
 import { SidebarCalculator } from "./sidebar-calculator";
+import { SyncStatus } from "./sync-status";
 import { UserNavigation } from "./user-navigation";
 
 const data = {
@@ -146,6 +147,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain title="Foundations" items={data.navFoundations} />
       </SidebarContent>
       <SidebarFooter>
+        <SyncStatus />
         <SidebarCalculator
           open={calculatorOpen}
           onToggle={() => setCalculatorOpen((prev) => !prev)}

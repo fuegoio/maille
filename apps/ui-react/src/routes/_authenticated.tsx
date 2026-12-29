@@ -110,6 +110,7 @@ function AuthenticatedLayout() {
 
   const subscribe = useSync((state) => state.subscribe);
   const dequeueMutations = useSync((state) => state.dequeueMutations);
+  const subscriptionConnected = useSync((state) => state.subscriptionConnected);
   const online = useIsOnline();
 
   useEffect(() => {
@@ -121,6 +122,16 @@ function AuthenticatedLayout() {
   useEffect(() => {
     void subscribe();
   }, [subscribe]);
+
+  useEffect(() => {
+    if (!online || subscriptionConnected) return;
+
+    const retryInterval = setInterval(() => {
+      void subscribe();
+    }, 5000);
+
+    return () => clearInterval(retryInterval);
+  }, [online, subscriptionConnected, subscribe]);
 
   return (
     <SidebarProvider className="flex-col">

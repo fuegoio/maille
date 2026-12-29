@@ -1,7 +1,7 @@
 import type { User } from "better-auth";
 
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, Loader, LogOut, GlobeOff } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -18,14 +18,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useIsOnline } from "@/hooks/use-is-online";
 import { authClient } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { useSync } from "@/stores/sync";
 
 import { Contacts } from "../contacts/contacts";
 import { SettingsLink } from "../settings-link";
-import { Badge } from "../ui/badge";
 import { ThemeSwitcher } from "./theme-switcher";
 
 export function UserNavigation({
@@ -37,8 +34,6 @@ export function UserNavigation({
 }) {
   const { isMobile } = useSidebar();
   const navigate = useNavigate();
-  const isOnline = useIsOnline();
-  const mutationsQueue = useSync((state) => state.mutationsQueue);
 
   const logout = async () => {
     await authClient.signOut({
@@ -73,27 +68,7 @@ export function UserNavigation({
                   compact && "hidden",
                 )}
               >
-                {mutationsQueue.length > 0 || !isOnline ? (
-                  <Badge
-                    variant="secondary"
-                    className="h-6 font-normal text-muted-foreground"
-                  >
-                    {isOnline ? (
-                      <>
-                        <Loader className="size-3 animate-spin" />
-                        {mutationsQueue.length} event
-                        {mutationsQueue.length > 1 ? "s" : ""} syncing...
-                      </>
-                    ) : (
-                      <>
-                        <GlobeOff className="size-3" />
-                        Offline
-                      </>
-                    )}
-                  </Badge>
-                ) : (
-                  <span className="truncate font-medium">{user.name}</span>
-                )}
+                <span className="truncate font-medium">{user.name}</span>
               </div>
               <ChevronsUpDown className={cn("ml-auto", compact && "hidden")} />
             </SidebarMenuButton>
