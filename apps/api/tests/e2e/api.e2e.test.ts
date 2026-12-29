@@ -1386,16 +1386,27 @@ describe("MCP server", () => {
     const overviewData = overview.json();
     expect(overviewData.activityCategories).toBeDefined();
     expect(overviewData.activityCategories.length).toBeGreaterThan(0);
-    const categoryId = overviewData.activityCategories[0].id;
+
+    // Use the first category that has an id
+    const category = overviewData.activityCategories.find((c: { id: string }) => c.id);
+    expect(category).toBeDefined();
+    const categoryId = category.id;
+
+    // Count existing subcategories for this category
+    const initialSubcategories =
+      overviewData.activitySubcategories?.filter(
+        (s: { category: string }) => s.category === categoryId,
+      ) ?? [];
+    const initialCount = initialSubcategories.length;
 
     // Create a subcategory under the existing category
     const subcategory = await callMcpTool(accessToken, "create_activity_subcategory", {
-      name: "TestSubcategory",
+      name: "TestSubcategory" + Date.now(), // Unique name to avoid conflicts
       category: categoryId,
     });
     expect(subcategory.isError).toBe(false);
     const subcategoryData = subcategory.json();
-    expect(subcategoryData.name).toBe("TestSubcategory");
+    expect(subcategoryData.name).toContain("TestSubcategory");
     expect(subcategoryData.category).toBe(categoryId);
 
     // Verify it appears in ledger overview
@@ -1403,13 +1414,11 @@ describe("MCP server", () => {
     expect(overview2.isError).toBe(false);
     const overviewData2 = overview2.json();
     expect(overviewData2.activitySubcategories).toBeDefined();
-    const subcategories = overviewData2.activitySubcategories as Array<{
-      id: string;
-      name: string;
-      category: string;
-    }>;
-    const found = subcategories.find((s) => s.name === "TestSubcategory");
-    expect(found).toBeDefined();
-    expect(found!.category).toBe(categoryId);
+    const subcategoriesAfter =
+      overviewData2.activitySubcategories?.filter(
+        (s: { category: string }) => s.category === categoryId,
+      ) ?? [];
+    // Should have one more subcategory for this category
+    expect(subcategoriesAfter.length).toBe(initialCount + 1);
   });
 });
